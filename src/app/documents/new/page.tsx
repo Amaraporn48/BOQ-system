@@ -37,6 +37,7 @@ import { ExcelImportModal } from '@/components/ExcelImportModal';
 import { ExcelBoqGrid, ExcelBoqRow, createEmptyExcelRow } from '@/components/ExcelBoqGrid';
 import { categoriesToExcelRows, excelRowsToCategories } from '@/lib/excelBoqMapper';
 import { SheetHeaderBlock, SheetHeaderField } from '@/components/SheetHeaderBlock';
+import { SheetTotalsBlock } from '@/components/SheetTotalsBlock';
 import QuotationPaper from '@/components/QuotationPaper';
 
 interface BoqItemInput {
@@ -985,74 +986,141 @@ function NewDocumentForm() {
       />
 
       <div className="p-6 max-w-7xl mx-auto w-full space-y-6">
-        {/* Creation Mode Switcher */}
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div>
-            <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-amber-500" />
-              วิธีจัดทำเอกสาร (Document Method)
-            </h3>
-            <p className="text-xs text-slate-500">
-              เลือก <strong>&quot;แนบไฟล์เอกสารต้นฉบับ&quot;</strong> สำหรับงานที่มีไฟล์ BOQ / สัญญาเดิมอยู่แล้ว หรือเลือก <strong>&quot;สร้างตารางในระบบ&quot;</strong> เมื่อต้องการพิมพ์รายการคำนวณราคา
-            </p>
-          </div>
-          <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-bold shrink-0">
-            <button
-              type="button"
-              onClick={() => setCreationMode('attachment')}
-              className={`px-4 py-2 rounded-lg flex items-center gap-1.5 transition ${
-                creationMode === 'attachment'
-                  ? 'bg-blue-600 text-white shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <Paperclip className="w-3.5 h-3.5" />
-              <span>📄 แนบไฟล์เอกสารต้นฉบับ / BOQ เดิม</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setCreationMode('table')}
-              className={`px-4 py-2 rounded-lg flex items-center gap-1.5 transition ${
-                creationMode === 'table'
-                  ? 'bg-blue-600 text-white shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <Layers className="w-3.5 h-3.5" />
-              <span>📝 สร้างตาราง BOQ ผ่านระบบ</span>
-            </button>
-          </div>
-        </div>
+        {/* ONE SHEET: heading cells -> BOQ grid -> totals rows, in a single continuous card */}
+        <div className="bg-white rounded-xl border border-slate-300 shadow-xs overflow-hidden" data-testid="boq-sheet">
+          {/* Sheet bar: view tabs on the left, document method + import on the right */}
+          <div className="flex flex-wrap items-stretch justify-between gap-x-3 bg-[#f3f6f4] border-b border-slate-300">
+            <div className="flex items-stretch">
+              <span className="inline-flex items-center gap-1.5 px-3 text-xs font-bold text-emerald-800 border-r border-slate-300">
+                <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+                BOQ
+              </span>
+              {creationMode === 'table' && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setSheetView('edit')}
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold border-b-2 transition ${
+                      sheetView === 'edit'
+                        ? 'border-[#107c41] text-[#107c41] bg-white'
+                        : 'border-transparent text-slate-500 hover:text-slate-800'
+                    }`}
+                  >
+                    <FileSpreadsheet className="w-3.5 h-3.5" />
+                    กรอกข้อมูล
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSheetView('preview')}
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold border-b-2 transition ${
+                      sheetView === 'preview'
+                        ? 'border-blue-600 text-blue-600 bg-white'
+                        : 'border-transparent text-slate-500 hover:text-slate-800'
+                    }`}
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                    ดูหน้ากระดาษก่อนพิมพ์
+                  </button>
+                </>
+              )}
+            </div>
 
-        {/* Sheet header: the document heading is typed straight into cells (same boxes as the company form) */}
-        <div className="bg-white rounded-xl border border-slate-300 shadow-xs overflow-hidden">
-          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-[#f3f6f4]">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold">
-              <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-              เอกสาร BOQ (Bill of Quantities)
-            </span>
-            <span className="text-[11px] text-slate-500">
-              หัวเอกสาร — พิมพ์ลงช่องได้เลย กด <strong>Enter</strong> เพื่อลงช่องถัดไป
-            </span>
+            <div className="flex flex-wrap items-center gap-2 px-2 py-1.5">
+              {creationMode === 'table' && sheetView === 'edit' && (
+                <button
+                  type="button"
+                  onClick={() => setShowExcelModal(true)}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-white hover:bg-emerald-50 text-emerald-800 text-[11px] font-semibold border border-emerald-300 transition"
+                >
+                  <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" />
+                  นำเข้าจาก Excel
+                </button>
+              )}
+              <div className="flex items-center bg-white p-0.5 rounded border border-slate-300 text-[11px] font-bold">
+                <button
+                  type="button"
+                  onClick={() => setCreationMode('table')}
+                  title="พิมพ์รายการและคำนวณราคาในตาราง"
+                  className={`px-2.5 py-1 rounded-sm flex items-center gap-1 transition ${
+                    creationMode === 'table' ? 'bg-[#107c41] text-white' : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <Layers className="w-3 h-3" />
+                  ทำตารางในระบบ
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCreationMode('attachment')}
+                  title="สำหรับงานที่มีไฟล์ BOQ / สัญญาเดิมอยู่แล้ว"
+                  className={`px-2.5 py-1 rounded-sm flex items-center gap-1 transition ${
+                    creationMode === 'attachment' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <Paperclip className="w-3 h-3" />
+                  แนบไฟล์เอกสารเดิม
+                </button>
+              </div>
+              {creationMode === 'table' && (
+                <span className="text-[11px] text-slate-500 pl-1">
+                  ยอดสุทธิ{' '}
+                  <span className="font-mono font-bold text-slate-900">
+                    ฿{totals.grandTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 })}
+                  </span>
+                </span>
+              )}
+            </div>
           </div>
-          <SheetHeaderBlock
-            values={{
-              customerName,
-              customerAddress,
-              title,
-              workingLocation,
-              attnName,
-              documentNumber,
-              documentDate,
-              contactPerson,
-              contactPhone,
-            }}
-            onChange={handleSheetHeaderChange}
-            customers={customers}
-            selectedCustomerId={selectedCustomerId}
-            onPickCustomer={handleCustomerChange}
-            documentNumberPlaceholder="เช่น TW-69-001 (เว้นว่าง = ระบบออกเลขให้)"
-          />
+
+          {/* Heading cells + grid + totals stay mounted while the paper tab is open so nothing typed is lost */}
+          <div className={creationMode === 'table' && sheetView === 'preview' ? 'hidden' : ''}>
+            <SheetHeaderBlock
+              values={{
+                customerName,
+                customerAddress,
+                title,
+                workingLocation,
+                attnName,
+                documentNumber,
+                documentDate,
+                contactPerson,
+                contactPhone,
+              }}
+              onChange={handleSheetHeaderChange}
+              customers={customers}
+              selectedCustomerId={selectedCustomerId}
+              onPickCustomer={handleCustomerChange}
+              documentNumberPlaceholder="เช่น TW-69-001 (เว้นว่าง = ระบบออกเลขให้)"
+            />
+
+            {creationMode === 'table' && (
+              <>
+                <ExcelBoqGrid rows={excelRows} onChange={handleExcelRowsChange} embedded />
+                <SheetTotalsBlock
+                  totals={totals}
+                  overheadRate={overheadRate}
+                  onOverheadRateChange={setOverheadRate}
+                  vatRate={vatRate}
+                  onVatRateChange={setVatRate}
+                  isVatIncluded={isVatIncluded}
+                  onIsVatIncludedChange={setIsVatIncluded}
+                  discountType={discountType}
+                  onDiscountTypeChange={setDiscountType}
+                  discountValue={discountValue}
+                  onDiscountValueChange={setDiscountValue}
+                />
+              </>
+            )}
+          </div>
+
+          {creationMode === 'table' && sheetView === 'preview' && (
+            <div className="bg-slate-200/70 p-4 overflow-x-auto" data-testid="sheet-paper-preview">
+              <QuotationPaper
+                document={previewDocument}
+                activeRev={previewRevision}
+                company={companySettings || undefined}
+              />
+            </div>
+          )}
         </div>
 
         {/* Method 1: Original Document Attachment (Attachment Mode Only) */}
@@ -1207,264 +1275,7 @@ function NewDocumentForm() {
           </div>
         )}
 
-        {/* Sections for Table Mode Only */}
-        {creationMode === 'table' && (
-          <>
-          {/* View switch: spreadsheet entry / company-format paper */}
-          <div className="flex items-center justify-between border-b border-slate-200">
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setSheetView('edit')}
-                className={`inline-flex items-center gap-2 px-4 py-2.5 text-xs md:text-sm font-bold border-b-2 transition ${
-                  sheetView === 'edit'
-                    ? 'border-[#107c41] text-[#107c41]'
-                    : 'border-transparent text-slate-500 hover:text-slate-800'
-                }`}
-              >
-                <FileSpreadsheet className="w-4 h-4" />
-                กรอกข้อมูล (ตาราง)
-              </button>
-              <button
-                type="button"
-                onClick={() => setSheetView('preview')}
-                className={`inline-flex items-center gap-2 px-4 py-2.5 text-xs md:text-sm font-bold border-b-2 transition ${
-                  sheetView === 'preview'
-                    ? 'border-blue-600 text-blue-600'
-                    : 'border-transparent text-slate-500 hover:text-slate-800'
-                }`}
-              >
-                <Eye className="w-4 h-4" />
-                ดูหน้ากระดาษก่อนพิมพ์
-              </button>
-            </div>
-            <div className="text-xs text-slate-500 hidden sm:block pr-1">
-              ยอดสุทธิ:{' '}
-              <span className="font-mono font-bold text-slate-900">
-                ฿{totals.grandTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 })}
-              </span>
-            </div>
-          </div>
-
-          {sheetView === 'preview' && (
-            <div
-              className="bg-slate-200/70 rounded-xl border border-slate-300 p-4 overflow-x-auto"
-              data-testid="sheet-paper-preview"
-            >
-              <QuotationPaper
-                document={previewDocument}
-                activeRev={previewRevision}
-                company={companySettings || undefined}
-              />
-            </div>
-          )}
-
-          {/* Section 2: Interactive BOQ Table (Excel Spreadsheet Mode) */}
-          <div
-            className={`bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-6 ${
-              sheetView === 'preview' ? 'hidden' : ''
-            }`}
-          >
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
-            <div>
-              <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                <Layers className="w-4 h-4 text-[#107c41]" />
-                ตารางรายการและรายละเอียดงาน (BOQ Items — สไตล์ Excel)
-              </h2>
-              <p className="text-xs text-slate-500">
-                พิมพ์ เลื่อนช่องด้วยลูกศร/Tab/Enter ก๊อปปี้จาก Excel มาวางได้ตรงๆ และคำนวณยอดเงินอัตโนมัติ
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setShowExcelModal(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold border border-emerald-300 transition shadow-2xs"
-              >
-                <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" />
-                นำเข้าจาก Excel (คัดลอกมาวาง)
-              </button>
-            </div>
-          </div>
-
-          <ExcelBoqGrid rows={excelRows} onChange={handleExcelRowsChange} />
-
-          {/* Pricing & VAT Summary Card */}
-          <div className="bg-slate-50 p-6 rounded-xl border border-slate-200 grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* Options */}
-            <div className="space-y-4">
-              <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
-                การคิดภาษีและส่วนลด
-              </h3>
-
-              {/* VAT Mode */}
-              <div className="space-y-2">
-                <label className="block text-xs font-semibold text-slate-700">
-                  ภาษีมูลค่าเพิ่ม (VAT)
-                </label>
-                <div className="flex items-center gap-4 text-xs">
-                  <label className="flex items-center gap-1.5 cursor-pointer">
-                    <input
-                      type="radio"
-                      name="vatRate"
-                      checked={vatRate === 7.0}
-                      onChange={() => setVatRate(7.0)}
-                      className="text-blue-600"
-                    />
-                    <span>คิด VAT 7%</span>
-                  </label>
-                  <label className="flex items-center gap-1.5 cursor-pointer">
-                    <input
-                      type="radio"
-                      name="vatRate"
-                      checked={vatRate === 0}
-                      onChange={() => setVatRate(0)}
-                      className="text-blue-600"
-                    />
-                    <span>ไม่คิด VAT (0%)</span>
-                  </label>
-                </div>
-              </div>
-
-              {/* Tax Exclusive vs Inclusive */}
-              {vatRate > 0 && (
-                <div className="space-y-2">
-                  <label className="block text-xs font-semibold text-slate-700">
-                    รูปแบบราคาในตาราง
-                  </label>
-                  <div className="flex items-center gap-4 text-xs">
-                    <label className="flex items-center gap-1.5 cursor-pointer">
-                      <input
-                        type="radio"
-                        name="isVatIncluded"
-                        checked={!isVatIncluded}
-                        onChange={() => setIsVatIncluded(false)}
-                        className="text-blue-600"
-                      />
-                      <span>ราคายังไม่รวม VAT (คิด VAT เพิ่มเติม)</span>
-                    </label>
-                    <label className="flex items-center gap-1.5 cursor-pointer">
-                      <input
-                        type="radio"
-                        name="isVatIncluded"
-                        checked={isVatIncluded}
-                        onChange={() => setIsVatIncluded(true)}
-                        className="text-blue-600"
-                      />
-                      <span>ราคารวม VAT 7% แล้ว (ถอด VAT จากยอด)</span>
-                    </label>
-                  </div>
-                </div>
-              )}
-
-              {/* Discount Input */}
-              <div className="space-y-2">
-                <label className="block text-xs font-semibold text-slate-700">ส่วนลด</label>
-                <div className="flex items-center gap-2">
-                  <select
-                    value={discountType}
-                    onChange={(e) => setDiscountType(e.target.value as any)}
-                    className="border border-slate-300 rounded px-2.5 py-1.5 text-xs bg-white"
-                  >
-                    <option value="PERCENT">เปอร์เซ็นต์ (%)</option>
-                    <option value="AMOUNT">จำนวนเงิน (฿)</option>
-                  </select>
-                  <input
-                    type="number"
-                    step="any"
-                    min="0"
-                    max={discountType === 'PERCENT' ? 100 : (totals.subtotal > 0 ? totals.subtotal : undefined)}
-                    value={discountValue}
-                    onChange={(e) => {
-                      const v = Number(e.target.value) || 0;
-                      setDiscountValue(v < 0 ? 0 : v);
-                    }}
-                    placeholder="0"
-                    className="w-32 border border-slate-300 rounded px-2.5 py-1.5 text-xs text-right font-mono bg-white"
-                  />
-                </div>
-                {discountValue < 0 && (
-                  <p className="text-[11px] text-rose-600 font-semibold">⚠️ ส่วนลดต้องไม่ติดลบ</p>
-                )}
-                {discountType === 'PERCENT' && discountValue > 100 && (
-                  <p className="text-[11px] text-rose-600 font-semibold">⚠️ ส่วนลดเปอร์เซ็นต์ต้องไม่เกิน 100%</p>
-                )}
-                {discountType === 'AMOUNT' && totals.subtotal > 0 && discountValue > totals.subtotal && (
-                  <p className="text-[11px] text-rose-600 font-semibold">⚠️ ส่วนลดเกินยอดรวมค่าใช้จ่าย (Subtotal)</p>
-                )}
-              </div>
-            </div>
-
-            {/* Calculations Breakdown */}
-            <div className="bg-white p-4 rounded-lg border border-slate-200 shadow-xs space-y-2 text-xs">
-              <div className="flex justify-between py-1 border-b border-slate-100">
-                <span className="text-slate-600">รวมค่าวัสดุและอุปกรณ์ (Material Total):</span>
-                <span className="font-mono font-bold text-slate-800">
-                  ฿{totals.materialTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 })}
-                </span>
-              </div>
-
-              <div className="flex justify-between py-1 border-b border-slate-100">
-                <span className="text-slate-600">รวมค่าแรงงาน (Labour Total):</span>
-                <span className="font-mono font-bold text-slate-800">
-                  ฿{totals.laborTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 })}
-                </span>
-              </div>
-
-              <div className="flex justify-between py-1 border-b border-slate-100">
-                <span className="text-slate-600 font-semibold">ค่าใช้จ่ายทั้งหมด (Subtotal):</span>
-                <span className="font-mono font-bold text-slate-900">
-                  ฿{totals.subtotal.toLocaleString('th-TH', { minimumFractionDigits: 2 })}
-                </span>
-              </div>
-
-              <div className="flex justify-between py-1 border-b border-slate-100">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-slate-600">ค่าดำเนินการและผลกำไร:</span>
-                  <input
-                    type="number"
-                    step="any"
-                    value={overheadRate}
-                    onChange={(e) => setOverheadRate(Number(e.target.value) || 0)}
-                    className="w-14 border border-slate-300 rounded px-1.5 py-0.5 text-right font-mono text-xs"
-                  />
-                  <span className="text-slate-500">%</span>
-                </div>
-                <span className="font-mono font-bold text-slate-800">
-                  ฿{totals.overheadAmount.toLocaleString('th-TH', { minimumFractionDigits: 2 })}
-                </span>
-              </div>
-
-              <div className="flex justify-between py-1 border-b border-slate-100">
-                <span className="text-slate-600">ราคารวมทั้งหมด (Total Before VAT):</span>
-                <span className="font-mono font-bold text-slate-800">
-                  ฿{totals.totalBeforeVat.toLocaleString('th-TH', { minimumFractionDigits: 2 })}
-                </span>
-              </div>
-
-              <div className="flex justify-between py-1 border-b border-slate-100">
-                <span className="text-slate-600">ภาษีมูลค่าเพิ่ม VAT {vatRate}%:</span>
-                <span className="font-mono font-bold text-slate-800">
-                  ฿{totals.vatAmount.toLocaleString('th-TH', { minimumFractionDigits: 2 })}
-                </span>
-              </div>
-
-              <div className="flex justify-between py-2 border-t-2 border-slate-300 text-sm">
-                <span className="font-bold text-slate-900">รวมยอดเงินทั้งหมด (Grand Total):</span>
-                <span className="font-mono font-extrabold text-blue-900 text-base">
-                  ฿{totals.grandTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 })}
-                </span>
-              </div>
-
-              <div className="p-2.5 rounded bg-blue-50 border border-blue-200 text-blue-950 font-medium text-center">
-                ({totals.thaiBahtText})
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Extra document details that are not part of the sheet heading */}
+        {/* Extra document details that are not part of the sheet heading (both document methods) */}
         <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-4">
           <h2 className="text-sm font-bold text-slate-900 border-b border-slate-100 pb-2 flex items-center gap-2">
             <Building className="w-4 h-4 text-blue-600" />
@@ -1519,6 +1330,11 @@ function NewDocumentForm() {
             </div>
           </div>
         </div>
+
+        {/* Sections for Table Mode Only */}
+        {creationMode === 'table' && (
+          <>
+
 
         {/* Section 3: Commercial Terms */}
         <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-4">
