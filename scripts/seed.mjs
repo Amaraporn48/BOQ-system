@@ -4,6 +4,18 @@ import bcrypt from 'bcryptjs';
 const prisma = new PrismaClient();
 
 async function main() {
+  // This script DELETES every table and creates sample accounts with publicly known passwords.
+  // It is for local development only; on a real server use `npm run create-admin` instead.
+  if (process.env.NODE_ENV === 'production' && process.env.ALLOW_DESTRUCTIVE_SEED !== 'yes') {
+    console.error(
+      '✗ Refusing to seed: NODE_ENV=production. This script wipes ALL data and creates accounts with known ' +
+        'passwords. Use `npm run create-admin` for the first admin. (Override only for a disposable database: ' +
+        'ALLOW_DESTRUCTIVE_SEED=yes)'
+    );
+    process.exitCode = 1;
+    return;
+  }
+
   console.log('--- Clearing old data ---');
   await prisma.auditLog.deleteMany();
   await prisma.boqItem.deleteMany();
