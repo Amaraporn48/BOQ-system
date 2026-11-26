@@ -30,12 +30,16 @@ import {
   FileDown,
   ExternalLink,
   Coins,
+  Eye,
 } from 'lucide-react';
 import Link from 'next/link';
 import { SignaturePadModal } from '@/components/SignaturePadModal';
 import { ExcelImportModal } from '@/components/ExcelImportModal';
 import { ExcelBoqGrid, ExcelBoqRow, createEmptyExcelRow } from '@/components/ExcelBoqGrid';
 import { categoriesToExcelRows, excelRowsToCategories } from '@/lib/excelBoqMapper';
+import { SheetHeaderBlock, SheetHeaderField } from '@/components/SheetHeaderBlock';
+import { SheetTotalsBlock } from '@/components/SheetTotalsBlock';
+import QuotationPaper from '@/components/QuotationPaper';
 
 interface BoqItemInput {
   id?: string;
@@ -289,6 +293,21 @@ export default function EditDocumentPage() {
   const [newLocationAddress, setNewLocationAddress] = useState('');
   const [newLocationNotes, setNewLocationNotes] = useState('');
   const [showTemplateModal, setShowTemplateModal] = useState(false);
+
+  // Sheet view: spreadsheet entry vs. company-format paper preview
+  const [sheetView, setSheetView] = useState<'edit' | 'preview'>('edit');
+  const [companySettings, setCompanySettings] = useState<any>(null);
+
+  // Company heading for the paper preview (falls back to the component's built-in default)
+  useEffect(() => {
+    if (!user) return;
+    fetch('/api/settings')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.settings) setCompanySettings(data.settings);
+      })
+      .catch(() => {});
+  }, [user]);
 
   const fetchDocument = async () => {
     setFetching(true);
@@ -726,6 +745,81 @@ export default function EditDocumentPage() {
     overheadRate,
   });
 
+  // Sheet heading cells -> existing form state (the save payload is unchanged)
+  const handleSheetHeaderChange = (field: SheetHeaderField, value: string) => {
+    switch (field) {
+      case 'customerName':
+        setCustomerName(value);
+        break;
+      case 'customerAddress':
+        setCustomerAddress(value);
+        break;
+      case 'title':
+        setTitle(value);
+        break;
+      case 'workingLocation':
+        setWorkingLocation(value);
+        break;
+      case 'attnName':
+        setAttnName(value);
+        break;
+      case 'documentNumber':
+        setDocumentNumber(value);
+        break;
+      case 'documentDate':
+        setDocumentDate(value);
+        break;
+      case 'contactPerson':
+        setContactPerson(value);
+        break;
+      case 'contactPhone':
+        setContactPhone(value);
+        break;
+    }
+  };
+
+  // Unsaved revision in the shape the company-format paper reads, for the "paper" tab
+  const previewDocument = {
+    documentNumber,
+    title,
+    customerName,
+    customerAddress,
+    workingLocation,
+    attnName,
+    contactPerson,
+    contactPhone,
+  };
+  const previewRevision = {
+    documentDate,
+    attnName,
+    contactPerson,
+    contactPhone,
+    preparedBy,
+    preparedSignatureUrl,
+    preparedDate,
+    approvedBy,
+    approvedSignatureUrl,
+    approvedDate,
+    clientSignerName,
+    clientSignatureUrl,
+    clientSignedDate,
+    notes,
+    paymentTerms,
+    overheadRate,
+    overheadAmount: totals.overheadAmount,
+    vatRate,
+    subtotal: totals.subtotal,
+    totalBeforeVat: totals.totalBeforeVat,
+    vatAmount: totals.vatAmount,
+    grandTotal: totals.grandTotal,
+    sitePhotos: serializeSitePhotos(sitePhotos),
+    categories: categories.map((cat, catIdx) => ({
+      id: `preview-cat-${catIdx}`,
+      name: cat.name,
+      items: cat.items.map((item, itemIdx) => ({ ...item, id: `preview-item-${catIdx}-${itemIdx}` })),
+    })),
+  };
+
   // Auto-Revision Save Handler: creates the next Revision and sets chosen status
   const handleSaveAction = async (targetStatus: 'IN_PROGRESS' | 'PENDING_REVIEW' | 'APPROVED' = 'PENDING_REVIEW') => {
     if (!title.trim()) {
@@ -980,249 +1074,141 @@ export default function EditDocumentPage() {
           </div>
         )}
 
-        {/* Creation Mode Switcher */}
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div>
-            <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-amber-500" />
-              วิธีจัดทำเอกสาร (Document Method)
-            </h3>
-            <p className="text-xs text-slate-500">
-              เลือก <strong>&quot;แนบไฟล์เอกสารต้นฉบับ&quot;</strong> สำหรับงานที่มีไฟล์ BOQ / สัญญาเดิมอยู่แล้ว หรือเลือก <strong>&quot;สร้างตารางในระบบ&quot;</strong> เมื่อต้องการพิมพ์รายการคำนวณราคา
-            </p>
-          </div>
-          <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-bold shrink-0">
-            <button
-              type="button"
-              onClick={() => setCreationMode('attachment')}
-              className={`px-4 py-2 rounded-lg flex items-center gap-1.5 transition ${
-                creationMode === 'attachment'
-                  ? 'bg-blue-600 text-white shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <Paperclip className="w-3.5 h-3.5" />
-              <span>📄 แนบไฟล์เอกสารต้นฉบับ / BOQ เดิม</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setCreationMode('table')}
-              className={`px-4 py-2 rounded-lg flex items-center gap-1.5 transition ${
-                creationMode === 'table'
-                  ? 'bg-blue-600 text-white shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <Layers className="w-3.5 h-3.5" />
-              <span>📝 สร้างตาราง BOQ ผ่านระบบ</span>
-            </button>
-          </div>
-        </div>
+        {/* ONE SHEET: heading cells -> BOQ grid -> totals rows, in a single continuous card (same as the create page) */}
+        <div className="bg-white rounded-xl border border-slate-300 shadow-xs overflow-hidden" data-testid="boq-sheet">
+          {/* Sheet bar: view tabs on the left, document method + import on the right */}
+          <div className="flex flex-wrap items-stretch justify-between gap-x-3 bg-[#f3f6f4] border-b border-slate-300">
+            <div className="flex items-stretch">
+              <span className="inline-flex items-center gap-1.5 px-3 text-xs font-bold text-blue-800 border-r border-slate-300 font-mono">
+                <span className="w-2 h-2 rounded-full bg-blue-500"></span>
+                {nextRevCode}
+              </span>
+              {creationMode === 'table' && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setSheetView('edit')}
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold border-b-2 transition ${
+                      sheetView === 'edit'
+                        ? 'border-[#107c41] text-[#107c41] bg-white'
+                        : 'border-transparent text-slate-500 hover:text-slate-800'
+                    }`}
+                  >
+                    <FileSpreadsheet className="w-3.5 h-3.5" />
+                    แก้ไขข้อมูล
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSheetView('preview')}
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold border-b-2 transition ${
+                      sheetView === 'preview'
+                        ? 'border-blue-600 text-blue-600 bg-white'
+                        : 'border-transparent text-slate-500 hover:text-slate-800'
+                    }`}
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                    ดูหน้ากระดาษก่อนพิมพ์
+                  </button>
+                </>
+              )}
+            </div>
 
-        {/* Section 1: Header */}
-        <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-4">
-          <div className="flex flex-wrap items-center justify-between border-b border-slate-100 pb-3 gap-3">
-            <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-              <Building className="w-4 h-4 text-blue-600" />
-              ข้อมูลเอกสารและโครงการ
-            </h2>
-            <div className="flex items-center gap-4">
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-slate-700 font-bold">เลขที่เอกสาร:</span>
-                <input
-                  type="text"
-                  value={documentNumber}
-                  onChange={(e) => setDocumentNumber(e.target.value)}
-                  className="text-xs border border-slate-300 rounded px-2.5 py-1 bg-white font-mono font-bold text-blue-900 focus:outline-none focus:ring-2 focus:ring-blue-500 w-48"
-                  placeholder="เช่น TW-67-001 หรือ TW-69-001"
+            <div className="flex flex-wrap items-center gap-2 px-2 py-1.5">
+              {creationMode === 'table' && sheetView === 'edit' && (
+                <button
+                  type="button"
+                  onClick={() => setShowExcelModal(true)}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-white hover:bg-emerald-50 text-emerald-800 text-[11px] font-semibold border border-emerald-300 transition"
+                >
+                  <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" />
+                  นำเข้าจาก Excel
+                </button>
+              )}
+              <div className="flex items-center bg-white p-0.5 rounded border border-slate-300 text-[11px] font-bold">
+                <button
+                  type="button"
+                  onClick={() => setCreationMode('table')}
+                  title="พิมพ์รายการและคำนวณราคาในตาราง"
+                  className={`px-2.5 py-1 rounded-sm flex items-center gap-1 transition ${
+                    creationMode === 'table' ? 'bg-[#107c41] text-white' : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <Layers className="w-3 h-3" />
+                  ทำตารางในระบบ
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCreationMode('attachment')}
+                  title="สำหรับงานที่มีไฟล์ BOQ / สัญญาเดิมอยู่แล้ว"
+                  className={`px-2.5 py-1 rounded-sm flex items-center gap-1 transition ${
+                    creationMode === 'attachment' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <Paperclip className="w-3 h-3" />
+                  แนบไฟล์เอกสารเดิม
+                </button>
+              </div>
+              {creationMode === 'table' && (
+                <span className="text-[11px] text-slate-500 pl-1">
+                  ยอดสุทธิ{' '}
+                  <span className="font-mono font-bold text-slate-900">
+                    ฿{totals.grandTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 })}
+                  </span>
+                </span>
+              )}
+            </div>
+          </div>
+
+          {/* Heading cells + grid + totals stay mounted while the paper tab is open so nothing typed is lost */}
+          <div className={creationMode === 'table' && sheetView === 'preview' ? 'hidden' : ''}>
+            <SheetHeaderBlock
+              values={{
+                customerName,
+                customerAddress,
+                title,
+                workingLocation,
+                attnName,
+                documentNumber,
+                documentDate,
+                contactPerson,
+                contactPhone,
+              }}
+              onChange={handleSheetHeaderChange}
+              customers={customers}
+              selectedCustomerId={selectedCustomerId}
+              onPickCustomer={handleCustomerChange}
+              documentNumberPlaceholder="เช่น TW-69-001"
+            />
+
+            {creationMode === 'table' && (
+              <>
+                <ExcelBoqGrid rows={excelRows} onChange={handleExcelRowsChange} embedded />
+                <SheetTotalsBlock
+                  totals={totals}
+                  overheadRate={overheadRate}
+                  onOverheadRateChange={setOverheadRate}
+                  vatRate={vatRate}
+                  onVatRateChange={setVatRate}
+                  isVatIncluded={isVatIncluded}
+                  onIsVatIncludedChange={setIsVatIncluded}
+                  discountType={discountType}
+                  onDiscountTypeChange={setDiscountType}
+                  discountValue={discountValue}
+                  onDiscountValueChange={setDiscountValue}
                 />
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-slate-500 font-semibold">สถานะ:</span>
-                <select
-                  value={status}
-                  onChange={(e) => setStatus(e.target.value)}
-                  className="text-xs border border-slate-300 rounded px-2.5 py-1 bg-white font-medium"
-                >
-                  <option value="DRAFT">ร่างเอกสาร (Draft)</option>
-                  <option value="IN_PROGRESS">กำลังจัดทำ (In Progress)</option>
-                  <option value="PENDING_REVIEW">รอตรวจสอบ (Review)</option>
-                  <option value="APPROVED">อนุมัติแล้ว (Approved)</option>
-                  <option value="SENT">ส่งลูกค้าแล้ว (Sent)</option>
-                  <option value="ACCEPTED">ลูกค้ารับราคา (Accepted)</option>
-                  <option value="CANCELLED">ยกเลิก (Cancelled)</option>
-                </select>
-              </div>
-            </div>
+              </>
+            )}
           </div>
 
-          {/* 1. ข้อมูลโรงพยาบาล / ลูกค้า */}
-          <div className="p-4 bg-slate-50/80 rounded-xl border border-slate-200/80 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                <Building className="w-3.5 h-3.5 text-blue-600" />
-                โรงพยาบาล / ลูกค้า
-              </label>
-              <div className="flex items-center gap-2">
-                <span className="text-[11px] text-slate-500">เลือกจากรายชื่อ:</span>
-                <select
-                  value={selectedCustomerId}
-                  onChange={(e) => handleCustomerChange(e.target.value)}
-                  className="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white font-medium text-slate-800 focus:ring-2 focus:ring-blue-500 focus:outline-none"
-                >
-                  <option value="">-- ดึงจากรายชื่อโรงพยาบาล / ลูกค้า --</option>
-                  {customers.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <div>
-              <input
-                type="text"
-                value={customerName}
-                onChange={(e) => setCustomerName(e.target.value)}
-                placeholder="ชื่อโรงพยาบาล หรือ บริษัทลูกค้า..."
-                className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs md:text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none"
+          {creationMode === 'table' && sheetView === 'preview' && (
+            <div className="bg-slate-200/70 p-4 overflow-x-auto" data-testid="sheet-paper-preview">
+              <QuotationPaper
+                document={previewDocument}
+                activeRev={previewRevision}
+                company={companySettings || undefined}
               />
             </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <input
-                type="text"
-                value={customerTaxId}
-                onChange={(e) => setCustomerTaxId(e.target.value)}
-                placeholder="เลขประจำตัวผู้เสียภาษี (ถ้ามี)..."
-                className="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-xs bg-white focus:outline-none"
-              />
-              <input
-                type="text"
-                value={customerAddress}
-                onChange={(e) => setCustomerAddress(e.target.value)}
-                placeholder="ที่อยู่โรงพยาบาล / สาขา / ที่ตั้ง..."
-                className="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-xs bg-white focus:outline-none"
-              />
-            </div>
-          </div>
-
-          {/* 2. ชื่องาน และ สถานที่ปฏิบัติงาน */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                ชื่องาน <span className="text-rose-500">*</span>
-              </label>
-              <input
-                type="text"
-                required
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="เช่น งานซ่อมบำรุงเปลี่ยนวาล์วดับเพลิง ชั้น 2"
-                className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs md:text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                สถานที่ปฏิบัติงาน (จุดทำงานภายในโรงพยาบาล)
-              </label>
-              <input
-                type="text"
-                value={workingLocation}
-                onChange={(e) => setWorkingLocation(e.target.value)}
-                placeholder="เช่น แผนกคลังยา ชั้น 1 อาคาร PA หรือ ห้องผ่าตัด OR 3..."
-                className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs md:text-sm bg-white focus:ring-2 focus:ring-blue-600 focus:outline-none"
-              />
-            </div>
-          </div>
-
-          {/* Contact & Attn Box */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 border-t border-slate-100">
-            <div>
-              <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                เรียน (Attention To)
-              </label>
-              <input
-                type="text"
-                value={attnName}
-                onChange={(e) => setAttnName(e.target.value)}
-                placeholder="เช่น ผู้จัดการฝ่ายวิศวกรรม"
-                className="w-full border border-slate-300 rounded px-2.5 py-1.5 text-xs bg-white"
-              />
-            </div>
-            <div>
-              <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                ผู้ประสานงาน (CONTACT)
-              </label>
-              <input
-                type="text"
-                value={contactPerson}
-                onChange={(e) => setContactPerson(e.target.value)}
-                placeholder="เช่น พิษณุวัชร์ นันทวงศ์การ"
-                className="w-full border border-slate-300 rounded px-2.5 py-1.5 text-xs bg-white"
-              />
-            </div>
-            <div>
-              <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                เบอร์โทรศัพท์ (Telephone)
-              </label>
-              <input
-                type="text"
-                value={contactPhone}
-                onChange={(e) => setContactPhone(e.target.value)}
-                placeholder="เช่น 088-287-8259"
-                className="w-full border border-slate-300 rounded px-2.5 py-1.5 text-xs bg-white"
-              />
-            </div>
-          </div>
-
-          {/* Dates & Signers */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 pt-2">
-            <div>
-              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                วันที่จัดทำ
-              </label>
-              <input
-                type="date"
-                value={documentDate}
-                onChange={(e) => setDocumentDate(e.target.value)}
-                className="w-full border border-slate-300 rounded px-2 py-1.5 text-xs bg-white"
-              />
-            </div>
-            <div>
-              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                ยืนราคาถึงวันที่
-              </label>
-              <input
-                type="date"
-                value={expiryDate}
-                onChange={(e) => setExpiryDate(e.target.value)}
-                className="w-full border border-slate-300 rounded px-2 py-1.5 text-xs bg-white"
-              />
-            </div>
-            <div>
-              <label className="block text-[11px] font-semibold text-slate-600 mb-1">ผู้จัดทำ</label>
-              <input
-                type="text"
-                value={preparedBy}
-                onChange={(e) => setPreparedBy(e.target.value)}
-                className="w-full border border-slate-300 rounded px-2 py-1.5 text-xs bg-white"
-              />
-            </div>
-            <div>
-              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                ผู้ตรวจสอบ
-              </label>
-              <input
-                type="text"
-                value={checkedBy}
-                onChange={(e) => setCheckedBy(e.target.value)}
-                className="w-full border border-slate-300 rounded px-2 py-1.5 text-xs bg-white"
-              />
-            </div>
-          </div>
+          )}
         </div>
 
         {/* Method 1: Original Document Attachment (Attachment Mode Only) */}
@@ -1377,204 +1363,79 @@ export default function EditDocumentPage() {
           </div>
         )}
 
-        {/* Sections for Table Mode Only */}
-        {creationMode === 'table' && (
-          <>
-          {/* Section 2: Interactive BOQ Table (Excel Spreadsheet Mode) */}
-          <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+        {/* Extra document details that are not part of the sheet heading (both document methods) */}
+        <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-4">
+          <h2 className="text-sm font-bold text-slate-900 border-b border-slate-100 pb-2 flex items-center gap-2">
+            <Building className="w-4 h-4 text-blue-600" />
+            ข้อมูลเพิ่มเติมของเอกสาร
+          </h2>
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
             <div>
-              <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                <Layers className="w-4 h-4 text-[#107c41]" />
-                ตารางรายการงานและราคาต่อหน่วย (สไตล์ Excel)
-              </h2>
-              <p className="text-xs text-slate-500">
-                แก้ไขรายการใน {nextRevCode} — พิมพ์ เลื่อนช่องด้วยลูกศร/Tab/Enter และก๊อปปี้จาก Excel มาวางได้ตรงๆ
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setShowExcelModal(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold border border-emerald-300 transition shadow-2xs"
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">สถานะเอกสาร</label>
+              <select
+                value={status}
+                onChange={(e) => setStatus(e.target.value)}
+                className="w-full border border-slate-300 rounded px-2 py-1.5 text-xs bg-white font-medium"
               >
-                <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" />
-                นำเข้าจาก Excel (คัดลอกมาวาง)
-              </button>
-            </div>
-          </div>
-
-          <ExcelBoqGrid rows={excelRows} onChange={handleExcelRowsChange} />
-
-          {/* Pricing & VAT Summary Card */}
-          <div className="bg-slate-50 p-6 rounded-xl border border-slate-200 grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="space-y-4">
-              <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
-                การคิดภาษีและส่วนลด
-              </h3>
-
-              <div className="space-y-2">
-                <label className="block text-xs font-semibold text-slate-700">
-                  ภาษีมูลค่าเพิ่ม (VAT)
-                </label>
-                <div className="flex items-center gap-4 text-xs">
-                  <label className="flex items-center gap-1.5 cursor-pointer">
-                    <input
-                      type="radio"
-                      name="vatRate"
-                      checked={vatRate === 7.0}
-                      onChange={() => setVatRate(7.0)}
-                      className="text-blue-600"
-                    />
-                    <span>คิด VAT 7%</span>
-                  </label>
-                  <label className="flex items-center gap-1.5 cursor-pointer">
-                    <input
-                      type="radio"
-                      name="vatRate"
-                      checked={vatRate === 0}
-                      onChange={() => setVatRate(0)}
-                      className="text-blue-600"
-                    />
-                    <span>ไม่คิด VAT (0%)</span>
-                  </label>
-                </div>
-              </div>
-
-              {vatRate > 0 && (
-                <div className="space-y-2">
-                  <label className="block text-xs font-semibold text-slate-700">
-                    รูปแบบราคาในตาราง
-                  </label>
-                  <div className="flex items-center gap-4 text-xs">
-                    <label className="flex items-center gap-1.5 cursor-pointer">
-                      <input
-                        type="radio"
-                        name="isVatIncluded"
-                        checked={!isVatIncluded}
-                        onChange={() => setIsVatIncluded(false)}
-                        className="text-blue-600"
-                      />
-                      <span>ราคายังไม่รวม VAT</span>
-                    </label>
-                    <label className="flex items-center gap-1.5 cursor-pointer">
-                      <input
-                        type="radio"
-                        name="isVatIncluded"
-                        checked={isVatIncluded}
-                        onChange={() => setIsVatIncluded(true)}
-                        className="text-blue-600"
-                      />
-                      <span>ราคารวม VAT 7% แล้ว</span>
-                    </label>
-                  </div>
-                </div>
-              )}
-
-              <div className="space-y-2">
-                <label className="block text-xs font-semibold text-slate-700">ส่วนลด</label>
-                <div className="flex items-center gap-2">
-                  <select
-                    value={discountType}
-                    onChange={(e) => setDiscountType(e.target.value as any)}
-                    className="border border-slate-300 rounded px-2.5 py-1.5 text-xs bg-white"
-                  >
-                    <option value="PERCENT">เปอร์เซ็นต์ (%)</option>
-                    <option value="AMOUNT">จำนวนเงิน (฿)</option>
-                  </select>
-                  <input
-                    type="number"
-                    step="any"
-                    min="0"
-                    max={discountType === 'PERCENT' ? 100 : (totals.subtotal > 0 ? totals.subtotal : undefined)}
-                    value={discountValue}
-                    onChange={(e) => {
-                      const v = Number(e.target.value) || 0;
-                      setDiscountValue(v < 0 ? 0 : v);
-                    }}
-                    className="w-32 border border-slate-300 rounded px-2.5 py-1.5 text-xs text-right font-mono bg-white"
-                  />
-                </div>
-                {discountValue < 0 && (
-                  <p className="text-[11px] text-rose-600 font-semibold">⚠️ ส่วนลดต้องไม่ติดลบ</p>
-                )}
-                {discountType === 'PERCENT' && discountValue > 100 && (
-                  <p className="text-[11px] text-rose-600 font-semibold">⚠️ ส่วนลดเปอร์เซ็นต์ต้องไม่เกิน 100%</p>
-                )}
-                {discountType === 'AMOUNT' && totals.subtotal > 0 && discountValue > totals.subtotal && (
-                  <p className="text-[11px] text-rose-600 font-semibold">⚠️ ส่วนลดเกินยอดรวมค่าใช้จ่าย (Subtotal)</p>
-                )}
-              </div>
+                <option value="DRAFT">ร่างเอกสาร (Draft)</option>
+                <option value="IN_PROGRESS">กำลังจัดทำ (In Progress)</option>
+                <option value="PENDING_REVIEW">รอตรวจสอบ (Review)</option>
+                <option value="APPROVED">อนุมัติแล้ว (Approved)</option>
+                <option value="SENT">ส่งลูกค้าแล้ว (Sent)</option>
+                <option value="ACCEPTED">ลูกค้ารับราคา (Accepted)</option>
+                <option value="CANCELLED">ยกเลิก (Cancelled)</option>
+              </select>
             </div>
 
-            {/* Calculations Breakdown */}
-            <div className="bg-white p-4 rounded-lg border border-slate-200 shadow-xs space-y-2 text-xs">
-              <div className="flex justify-between py-1 border-b border-slate-100">
-                <span className="text-slate-600">รวมค่าวัสดุและอุปกรณ์ (Material Total):</span>
-                <span className="font-mono font-bold text-slate-800">
-                  ฿{totals.materialTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 })}
-                </span>
-              </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                เลขประจำตัวผู้เสียภาษีของลูกค้า
+              </label>
+              <input
+                type="text"
+                value={customerTaxId}
+                onChange={(e) => setCustomerTaxId(e.target.value)}
+                placeholder="ถ้ามี..."
+                className="w-full border border-slate-300 rounded px-2.5 py-1.5 text-xs bg-white"
+              />
+            </div>
 
-              <div className="flex justify-between py-1 border-b border-slate-100">
-                <span className="text-slate-600">รวมค่าแรงงาน (Labour Total):</span>
-                <span className="font-mono font-bold text-slate-800">
-                  ฿{totals.laborTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 })}
-                </span>
-              </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">ยืนราคาถึงวันที่</label>
+              <input
+                type="date"
+                value={expiryDate}
+                onChange={(e) => setExpiryDate(e.target.value)}
+                className="w-full border border-slate-300 rounded px-2 py-1.5 text-xs bg-white"
+              />
+            </div>
 
-              <div className="flex justify-between py-1 border-b border-slate-100">
-                <span className="text-slate-600 font-semibold">ค่าใช้จ่ายทั้งหมด (Subtotal):</span>
-                <span className="font-mono font-bold text-slate-900">
-                  ฿{totals.subtotal.toLocaleString('th-TH', { minimumFractionDigits: 2 })}
-                </span>
-              </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">ผู้จัดทำ</label>
+              <input
+                type="text"
+                value={preparedBy}
+                onChange={(e) => setPreparedBy(e.target.value)}
+                className="w-full border border-slate-300 rounded px-2 py-1.5 text-xs bg-white"
+              />
+            </div>
 
-              <div className="flex justify-between py-1 border-b border-slate-100">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-slate-600">ค่าดำเนินการและผลกำไร:</span>
-                  <input
-                    type="number"
-                    step="any"
-                    value={overheadRate}
-                    onChange={(e) => setOverheadRate(Number(e.target.value) || 0)}
-                    className="w-14 border border-slate-300 rounded px-1.5 py-0.5 text-right font-mono text-xs"
-                  />
-                  <span className="text-slate-500">%</span>
-                </div>
-                <span className="font-mono font-bold text-slate-800">
-                  ฿{totals.overheadAmount.toLocaleString('th-TH', { minimumFractionDigits: 2 })}
-                </span>
-              </div>
-
-              <div className="flex justify-between py-1 border-b border-slate-100">
-                <span className="text-slate-600">ราคารวมทั้งหมด (Total Before VAT):</span>
-                <span className="font-mono font-bold text-slate-800">
-                  ฿{totals.totalBeforeVat.toLocaleString('th-TH', { minimumFractionDigits: 2 })}
-                </span>
-              </div>
-
-              <div className="flex justify-between py-1 border-b border-slate-100">
-                <span className="text-slate-600">ภาษีมูลค่าเพิ่ม VAT {vatRate}%:</span>
-                <span className="font-mono font-bold text-slate-800">
-                  ฿{totals.vatAmount.toLocaleString('th-TH', { minimumFractionDigits: 2 })}
-                </span>
-              </div>
-
-              <div className="flex justify-between py-2 border-t-2 border-slate-300 text-sm">
-                <span className="font-bold text-slate-900">รวมยอดเงินทั้งหมด (Grand Total):</span>
-                <span className="font-mono font-extrabold text-blue-900 text-base">
-                  ฿{totals.grandTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 })}
-                </span>
-              </div>
-
-              <div className="p-2.5 rounded bg-blue-50 border border-blue-200 text-blue-950 font-medium text-center">
-                ({totals.thaiBahtText})
-              </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">ผู้ตรวจสอบ</label>
+              <input
+                type="text"
+                value={checkedBy}
+                onChange={(e) => setCheckedBy(e.target.value)}
+                className="w-full border border-slate-300 rounded px-2 py-1.5 text-xs bg-white"
+              />
             </div>
           </div>
         </div>
+
+        {/* Sections for Table Mode Only */}
+        {creationMode === 'table' && (
+          <>
+
 
         {/* Commercial Terms */}
         <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-4">
