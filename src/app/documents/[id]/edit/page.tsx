@@ -749,26 +749,8 @@ export default function EditDocumentPage() {
     setSaving(true);
 
     try {
-      // 1. Update master document attributes
-      await fetch(`/api/documents/${id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title: title.trim(),
-          status: targetStatus,
-          customerId: selectedCustomerId || null,
-          locationId: selectedLocationId || null,
-          customerName: customerName.trim() || null,
-          customerAddress: customerAddress.trim() || null,
-          customerTaxId: customerTaxId.trim() || null,
-          workingLocation: workingLocation.trim() || null,
-          attnName: attnName.trim() || null,
-          contactPerson: contactPerson.trim() || null,
-          contactPhone: contactPhone.trim() || null,
-        }),
-      });
-
-      // 2. Create the next revision automatically
+      // 1. Create the next revision FIRST. The revision being replaced is a frozen snapshot and
+      //    must never be written to; the header update below targets the new revision only.
       const revPayload = {
         revisionReason: revisionReason.trim() || `ปรับปรุงข้อมูล (${nextRevCode})`,
         status: targetStatus,
@@ -802,6 +784,9 @@ export default function EditDocumentPage() {
         attachmentSize: attachmentSize || null,
         grandTotal: creationMode === 'attachment' ? (Number(attachmentGrandTotal) || 0) : undefined,
         sitePhotoUrl: serializeSitePhotos(sitePhotos),
+        attnName: attnName.trim() || null,
+        contactPerson: contactPerson.trim() || null,
+        contactPhone: contactPhone.trim() || null,
       };
 
       const res = await fetch(`/api/documents/${id}/revisions`, {
@@ -811,11 +796,42 @@ export default function EditDocumentPage() {
       });
 
       const data = await res.json();
-      if (res.ok && data.success) {
+      if (!res.ok || !data.success) {
+        alert(data.error || 'เกิดข้อผิดพลาดในการบันทึก Revision');
+        return;
+      }
+
+      // 2. Update the master document attributes, on the revision just created
+      const headerRes = await fetch(`/api/documents/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          revisionId: data.revision?.id,
+          title: title.trim(),
+          status: targetStatus,
+          customerId: selectedCustomerId || null,
+          locationId: selectedLocationId || null,
+          customerName: customerName.trim() || null,
+          customerAddress: customerAddress.trim() || null,
+          customerTaxId: customerTaxId.trim() || null,
+          workingLocation: workingLocation.trim() || null,
+          attnName: attnName.trim() || null,
+          contactPerson: contactPerson.trim() || null,
+          contactPhone: contactPhone.trim() || null,
+        }),
+      });
+
+      if (!headerRes.ok) {
+        const headerData = await headerRes.json().catch(() => null);
+        alert(
+          `บันทึก ${nextRevCode} แล้ว แต่บันทึกข้อมูลหัวเอกสารไม่สำเร็จ (${
+            headerData?.error || `HTTP ${headerRes.status}`
+          }) กรุณาเปิดแก้ไขอีกครั้งเพื่อตรวจสอบ`
+        );
+        router.push(`/documents/${id}`);
+      } else {
         alert(`บันทึก ${nextRevCode} เรียบร้อยแล้ว (${targetStatus === 'APPROVED' ? 'อนุมัติเรียบร้อย' : 'ส่งเข้าแท็บรออนุมัติ'})`);
         router.push(`/documents`);
-      } else {
-        alert(data.error || 'เกิดข้อผิดพลาดในการบันทึก Revision');
       }
     } catch {
       alert('เกิดข้อผิดพลาดในการเชื่อมต่อ');
