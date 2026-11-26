@@ -29,12 +29,15 @@ import {
   FileDown,
   ExternalLink,
   Coins,
+  Eye,
 } from 'lucide-react';
 import Link from 'next/link';
 import { SignaturePadModal } from '@/components/SignaturePadModal';
 import { ExcelImportModal } from '@/components/ExcelImportModal';
 import { ExcelBoqGrid, ExcelBoqRow, createEmptyExcelRow } from '@/components/ExcelBoqGrid';
 import { categoriesToExcelRows, excelRowsToCategories } from '@/lib/excelBoqMapper';
+import { SheetHeaderBlock, SheetHeaderField } from '@/components/SheetHeaderBlock';
+import QuotationPaper from '@/components/QuotationPaper';
 
 interface BoqItemInput {
   id?: string;
@@ -162,6 +165,10 @@ function NewDocumentForm() {
 
   // Excel Import Modal State
   const [showExcelModal, setShowExcelModal] = useState(false);
+
+  // Sheet view: spreadsheet entry vs. company-format paper preview
+  const [sheetView, setSheetView] = useState<'edit' | 'preview'>('edit');
+  const [companySettings, setCompanySettings] = useState<any>(null);
 
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
@@ -316,6 +323,17 @@ function NewDocumentForm() {
       setPreparedBy(user.name);
     }
   }, [user, loading, router]);
+
+  // Company heading for the paper preview (falls back to the component's built-in default)
+  useEffect(() => {
+    if (!user) return;
+    fetch('/api/settings')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.settings) setCompanySettings(data.settings);
+      })
+      .catch(() => {});
+  }, [user]);
 
   useEffect(() => {
     if (user) {
@@ -690,6 +708,82 @@ function NewDocumentForm() {
     overheadRate,
   });
 
+  // Sheet heading cells -> existing form state (the save payload is unchanged)
+  const handleSheetHeaderChange = (field: SheetHeaderField, value: string) => {
+    switch (field) {
+      case 'customerName':
+        setCustomerName(value);
+        break;
+      case 'customerAddress':
+        setCustomerAddress(value);
+        break;
+      case 'title':
+        setTitle(value);
+        break;
+      case 'workingLocation':
+        setWorkingLocation(value);
+        break;
+      case 'attnName':
+        setAttnName(value);
+        break;
+      case 'documentNumber':
+        setIsCustomDocNumber(true);
+        setDocumentNumber(value);
+        break;
+      case 'documentDate':
+        setDocumentDate(value);
+        break;
+      case 'contactPerson':
+        setContactPerson(value);
+        break;
+      case 'contactPhone':
+        setContactPhone(value);
+        break;
+    }
+  };
+
+  // Unsaved draft in the shape the company-format paper reads, for the "paper" tab
+  const previewDocument = {
+    documentNumber: documentNumber.trim() || '(ออกเลขเมื่อบันทึก)',
+    title,
+    customerName,
+    customerAddress,
+    workingLocation,
+    attnName,
+    contactPerson,
+    contactPhone,
+  };
+  const previewRevision = {
+    documentDate,
+    attnName,
+    contactPerson,
+    contactPhone,
+    preparedBy,
+    preparedSignatureUrl,
+    preparedDate,
+    approvedBy,
+    approvedSignatureUrl,
+    approvedDate,
+    clientSignerName,
+    clientSignatureUrl,
+    clientSignedDate,
+    notes,
+    paymentTerms,
+    overheadRate,
+    overheadAmount: totals.overheadAmount,
+    vatRate,
+    subtotal: totals.subtotal,
+    totalBeforeVat: totals.totalBeforeVat,
+    vatAmount: totals.vatAmount,
+    grandTotal: totals.grandTotal,
+    sitePhotos: serializeSitePhotos(sitePhotos),
+    categories: categories.map((cat, catIdx) => ({
+      id: `preview-cat-${catIdx}`,
+      name: cat.name,
+      items: cat.items.map((item, itemIdx) => ({ ...item, id: `preview-item-${catIdx}-${itemIdx}` })),
+    })),
+  };
+
   // Submit Handler
   const handleSubmit = async (e?: React.FormEvent, targetStatus: string = 'PENDING_REVIEW') => {
     if (e && e.preventDefault) e.preventDefault();
@@ -891,32 +985,6 @@ function NewDocumentForm() {
       />
 
       <div className="p-6 max-w-7xl mx-auto w-full space-y-6">
-        {/* Document Number Banner */}
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold">
-              <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-              เอกสาร BOQ (Bill of Quantities)
-            </span>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <label className="text-xs font-bold text-slate-700 whitespace-nowrap">
-              เลขที่เอกสาร:
-            </label>
-            <input
-              type="text"
-              value={documentNumber}
-              onChange={(e) => {
-                setIsCustomDocNumber(true);
-                setDocumentNumber(e.target.value);
-              }}
-              placeholder="เช่น TW-67-001 หรือ TW-69-001"
-              className="px-3 py-1.5 border border-slate-300 rounded-lg text-xs font-mono font-bold text-blue-900 placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:ring-2 focus:ring-blue-500 w-64 bg-white shadow-2xs"
-            />
-          </div>
-        </div>
-
         {/* Creation Mode Switcher */}
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-4">
           <div>
@@ -956,185 +1024,35 @@ function NewDocumentForm() {
           </div>
         </div>
 
-        {/* Section 1: Header Information */}
-        <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-5">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-            <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-              <Building className="w-4 h-4 text-blue-600" />
-              ข้อมูลโรงพยาบาล / ลูกค้า และโครงการ
-            </h2>
+        {/* Sheet header: the document heading is typed straight into cells (same boxes as the company form) */}
+        <div className="bg-white rounded-xl border border-slate-300 shadow-xs overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-[#f3f6f4]">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold">
+              <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+              เอกสาร BOQ (Bill of Quantities)
+            </span>
+            <span className="text-[11px] text-slate-500">
+              หัวเอกสาร — พิมพ์ลงช่องได้เลย กด <strong>Enter</strong> เพื่อลงช่องถัดไป
+            </span>
           </div>
-
-          {/* 1. ข้อมูลโรงพยาบาล / ลูกค้า */}
-          <div className="p-4 bg-slate-50/80 rounded-xl border border-slate-200/80 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                <Building className="w-3.5 h-3.5 text-blue-600" />
-                โรงพยาบาล / ลูกค้า
-              </label>
-              <div className="flex items-center gap-2">
-                <span className="text-[11px] text-slate-500">เลือกจากรายชื่อ:</span>
-                <select
-                  value={selectedCustomerId}
-                  onChange={(e) => handleCustomerChange(e.target.value)}
-                  className="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white font-medium text-slate-800 focus:ring-2 focus:ring-blue-500 focus:outline-none"
-                >
-                  <option value="">-- ดึงจากรายชื่อโรงพยาบาล / ลูกค้า --</option>
-                  {customers.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <div>
-              <input
-                type="text"
-                value={customerName}
-                onChange={(e) => setCustomerName(e.target.value)}
-                placeholder="ชื่อโรงพยาบาล หรือ บริษัทลูกค้า..."
-                className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs md:text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <input
-                type="text"
-                value={customerTaxId}
-                onChange={(e) => setCustomerTaxId(e.target.value)}
-                placeholder="เลขประจำตัวผู้เสียภาษี (ถ้ามี)..."
-                className="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-xs bg-white focus:outline-none"
-              />
-              <input
-                type="text"
-                value={customerAddress}
-                onChange={(e) => setCustomerAddress(e.target.value)}
-                placeholder="ที่อยู่โรงพยาบาล / สาขา / ที่ตั้ง..."
-                className="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-xs bg-white focus:outline-none"
-              />
-            </div>
-          </div>
-
-          {/* 2. ชื่องาน และ สถานที่ปฏิบัติงาน */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                ชื่องาน <span className="text-rose-500">*</span>
-              </label>
-              <input
-                type="text"
-                required
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="เช่น งานซ่อมบำรุงเปลี่ยนวาล์วดับเพลิง ชั้น 2"
-                className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs md:text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                สถานที่ปฏิบัติงาน (จุดทำงานภายในโรงพยาบาล)
-              </label>
-              <input
-                type="text"
-                value={workingLocation}
-                onChange={(e) => setWorkingLocation(e.target.value)}
-                placeholder="เช่น แผนกคลังยา ชั้น 1 อาคาร PA หรือ ห้องผ่าตัด OR 3..."
-                className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs md:text-sm bg-white focus:ring-2 focus:ring-blue-600 focus:outline-none"
-              />
-            </div>
-          </div>
-
-          {/* Contact Person & Attention Box */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 border-t border-slate-100">
-            <div>
-              <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                เรียน (Attention To)
-              </label>
-              <input
-                type="text"
-                value={attnName}
-                onChange={(e) => setAttnName(e.target.value)}
-                placeholder="เช่น ผู้จัดการฝ่ายวิศวกรรม"
-                className="w-full border border-slate-300 rounded px-2.5 py-1.5 text-xs bg-white"
-              />
-            </div>
-            <div>
-              <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                ผู้ประสานงาน (CONTACT)
-              </label>
-              <input
-                type="text"
-                value={contactPerson}
-                onChange={(e) => setContactPerson(e.target.value)}
-                placeholder="เช่น พิษณุวัชร์ นันทวงศ์การ"
-                className="w-full border border-slate-300 rounded px-2.5 py-1.5 text-xs bg-white"
-              />
-            </div>
-            <div>
-              <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                เบอร์โทรศัพท์ (Telephone)
-              </label>
-              <input
-                type="text"
-                value={contactPhone}
-                onChange={(e) => setContactPhone(e.target.value)}
-                placeholder="เช่น 088-287-8259"
-                className="w-full border border-slate-300 rounded px-2.5 py-1.5 text-xs bg-white"
-              />
-            </div>
-          </div>
-
-          {/* Dates & Signatories */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 pt-2">
-            <div>
-              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                วันที่จัดทำเอกสาร
-              </label>
-              <input
-                type="date"
-                value={documentDate}
-                onChange={(e) => setDocumentDate(e.target.value)}
-                className="w-full border border-slate-300 rounded px-2.5 py-1.5 text-xs bg-white"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                ยืนราคาถึงวันที่ (Expiry)
-              </label>
-              <input
-                type="date"
-                value={expiryDate}
-                onChange={(e) => setExpiryDate(e.target.value)}
-                className="w-full border border-slate-300 rounded px-2.5 py-1.5 text-xs bg-white"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[11px] font-semibold text-slate-600 mb-1">ผู้จัดทำ</label>
-              <input
-                type="text"
-                value={preparedBy}
-                onChange={(e) => setPreparedBy(e.target.value)}
-                placeholder="ชื่อผู้จัดทำ..."
-                className="w-full border border-slate-300 rounded px-2.5 py-1.5 text-xs bg-white"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[11px] font-semibold text-slate-600 mb-1">ผู้ตรวจสอบ</label>
-              <input
-                type="text"
-                value={checkedBy}
-                onChange={(e) => setCheckedBy(e.target.value)}
-                placeholder="ชื่อผู้ตรวจสอบ..."
-                className="w-full border border-slate-300 rounded px-2.5 py-1.5 text-xs bg-white"
-              />
-            </div>
-          </div>
+          <SheetHeaderBlock
+            values={{
+              customerName,
+              customerAddress,
+              title,
+              workingLocation,
+              attnName,
+              documentNumber,
+              documentDate,
+              contactPerson,
+              contactPhone,
+            }}
+            onChange={handleSheetHeaderChange}
+            customers={customers}
+            selectedCustomerId={selectedCustomerId}
+            onPickCustomer={handleCustomerChange}
+            documentNumberPlaceholder="เช่น TW-69-001 (เว้นว่าง = ระบบออกเลขให้)"
+          />
         </div>
 
         {/* Method 1: Original Document Attachment (Attachment Mode Only) */}
@@ -1292,8 +1210,61 @@ function NewDocumentForm() {
         {/* Sections for Table Mode Only */}
         {creationMode === 'table' && (
           <>
+          {/* View switch: spreadsheet entry / company-format paper */}
+          <div className="flex items-center justify-between border-b border-slate-200">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setSheetView('edit')}
+                className={`inline-flex items-center gap-2 px-4 py-2.5 text-xs md:text-sm font-bold border-b-2 transition ${
+                  sheetView === 'edit'
+                    ? 'border-[#107c41] text-[#107c41]'
+                    : 'border-transparent text-slate-500 hover:text-slate-800'
+                }`}
+              >
+                <FileSpreadsheet className="w-4 h-4" />
+                กรอกข้อมูล (ตาราง)
+              </button>
+              <button
+                type="button"
+                onClick={() => setSheetView('preview')}
+                className={`inline-flex items-center gap-2 px-4 py-2.5 text-xs md:text-sm font-bold border-b-2 transition ${
+                  sheetView === 'preview'
+                    ? 'border-blue-600 text-blue-600'
+                    : 'border-transparent text-slate-500 hover:text-slate-800'
+                }`}
+              >
+                <Eye className="w-4 h-4" />
+                ดูหน้ากระดาษก่อนพิมพ์
+              </button>
+            </div>
+            <div className="text-xs text-slate-500 hidden sm:block pr-1">
+              ยอดสุทธิ:{' '}
+              <span className="font-mono font-bold text-slate-900">
+                ฿{totals.grandTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 })}
+              </span>
+            </div>
+          </div>
+
+          {sheetView === 'preview' && (
+            <div
+              className="bg-slate-200/70 rounded-xl border border-slate-300 p-4 overflow-x-auto"
+              data-testid="sheet-paper-preview"
+            >
+              <QuotationPaper
+                document={previewDocument}
+                activeRev={previewRevision}
+                company={companySettings || undefined}
+              />
+            </div>
+          )}
+
           {/* Section 2: Interactive BOQ Table (Excel Spreadsheet Mode) */}
-          <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-6">
+          <div
+            className={`bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-6 ${
+              sheetView === 'preview' ? 'hidden' : ''
+            }`}
+          >
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
             <div>
               <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
@@ -1489,6 +1460,62 @@ function NewDocumentForm() {
               <div className="p-2.5 rounded bg-blue-50 border border-blue-200 text-blue-950 font-medium text-center">
                 ({totals.thaiBahtText})
               </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Extra document details that are not part of the sheet heading */}
+        <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-4">
+          <h2 className="text-sm font-bold text-slate-900 border-b border-slate-100 pb-2 flex items-center gap-2">
+            <Building className="w-4 h-4 text-blue-600" />
+            ข้อมูลเพิ่มเติมของเอกสาร
+          </h2>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                เลขประจำตัวผู้เสียภาษีของลูกค้า
+              </label>
+              <input
+                type="text"
+                value={customerTaxId}
+                onChange={(e) => setCustomerTaxId(e.target.value)}
+                placeholder="ถ้ามี..."
+                className="w-full border border-slate-300 rounded px-2.5 py-1.5 text-xs bg-white"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                ยืนราคาถึงวันที่ (Expiry)
+              </label>
+              <input
+                type="date"
+                value={expiryDate}
+                onChange={(e) => setExpiryDate(e.target.value)}
+                className="w-full border border-slate-300 rounded px-2.5 py-1.5 text-xs bg-white"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">ผู้จัดทำ</label>
+              <input
+                type="text"
+                value={preparedBy}
+                onChange={(e) => setPreparedBy(e.target.value)}
+                placeholder="ชื่อผู้จัดทำ..."
+                className="w-full border border-slate-300 rounded px-2.5 py-1.5 text-xs bg-white"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">ผู้ตรวจสอบ</label>
+              <input
+                type="text"
+                value={checkedBy}
+                onChange={(e) => setCheckedBy(e.target.value)}
+                placeholder="ชื่อผู้ตรวจสอบ..."
+                className="w-full border border-slate-300 rounded px-2.5 py-1.5 text-xs bg-white"
+              />
             </div>
           </div>
         </div>
