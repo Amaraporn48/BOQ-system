@@ -31,6 +31,8 @@ interface ExcelBoqGridProps {
   rows: ExcelBoqRow[];
   onChange: (rows: ExcelBoqRow[]) => void;
   showRowTypeColumn?: boolean;
+  /** Render flush inside a parent sheet card (no own rounded border or shadow). */
+  embedded?: boolean;
 }
 
 type ColKey =
@@ -87,7 +89,7 @@ function formatMoney(n: number): string {
   return n.toLocaleString('th-TH', { maximumFractionDigits: 2 });
 }
 
-export function ExcelBoqGrid({ rows, onChange }: ExcelBoqGridProps) {
+export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridProps) {
   const [activeCell, setActiveCell] = useState<{ row: number; col: number }>({ row: 0, col: 1 });
   const [selectionRange, setSelectionRange] = useState<{
     startRow: number;
@@ -659,7 +661,11 @@ export function ExcelBoqGrid({ rows, onChange }: ExcelBoqGridProps) {
   };
 
   return (
-    <div className="bg-white rounded-xl border border-slate-300 shadow-sm overflow-hidden select-none">
+    <div
+      className={`bg-white overflow-hidden select-none ${
+        embedded ? 'border-t border-slate-300' : 'rounded-xl border border-slate-300 shadow-sm'
+      }`}
+    >
       {/* Excel Ribbon / Quick Action Toolbar */}
       <div className="bg-[#f3f6f4] border-b border-slate-300 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5">
