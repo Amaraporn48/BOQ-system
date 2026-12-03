@@ -574,13 +574,9 @@ function DocumentsPageContent() {
                 className="border border-slate-300 rounded-lg px-2 py-1.5 text-xs bg-white text-slate-700 hover:border-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer"
               >
                 <option value="">ทุกสถานะ</option>
-                <option value="DRAFT">ร่างเอกสาร</option>
                 <option value="IN_PROGRESS">กำลังจัดทำ</option>
-                <option value="PENDING_REVIEW">รอตรวจสอบ</option>
+                <option value="PENDING_REVIEW">รออนุมัติ</option>
                 <option value="APPROVED">อนุมัติแล้ว</option>
-                <option value="SENT">ส่งลูกค้าแล้ว</option>
-                <option value="ACCEPTED">ลูกค้ารับราคา</option>
-                <option value="CANCELLED">ยกเลิก</option>
               </select>
 
               {(selectedYear || selectedLocation || selectedCustomerId || docType || status || query) && (

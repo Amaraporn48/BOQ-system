@@ -75,7 +75,7 @@ export default function EditDocumentPage() {
   // Form states
   const [documentNumber, setDocumentNumber] = useState('');
   const [title, setTitle] = useState('');
-  const [status, setStatus] = useState('DRAFT');
+  const [status, setStatus] = useState('IN_PROGRESS');
   const [revisionReason, setRevisionReason] = useState('');
   const [nextRevCode, setNextRevCode] = useState('Rev.01');
   const [documentDate, setDocumentDate] = useState('');
@@ -320,7 +320,13 @@ export default function EditDocumentPage() {
 
         setDocumentNumber(doc.documentNumber || '');
         setTitle(doc.title);
-        setStatus(doc.status);
+        const normalizedStatus =
+          doc.status === 'PENDING_REVIEW'
+            ? 'PENDING_REVIEW'
+            : ['APPROVED', 'SENT', 'ACCEPTED'].includes(doc.status)
+              ? 'APPROVED'
+              : 'IN_PROGRESS';
+        setStatus(normalizedStatus);
         setSelectedProjectId(doc.projectId || '');
         setIsProjectJob(!!doc.projectId);
         setSelectedCustomerId(doc.customerId || '');
@@ -1393,13 +1399,9 @@ export default function EditDocumentPage() {
                 onChange={(e) => setStatus(e.target.value)}
                 className="w-full border border-slate-300 rounded px-2 py-1.5 text-xs bg-white font-medium"
               >
-                <option value="DRAFT">ร่างเอกสาร (Draft)</option>
-                <option value="IN_PROGRESS">กำลังจัดทำ (In Progress)</option>
-                <option value="PENDING_REVIEW">รอตรวจสอบ (Review)</option>
-                <option value="APPROVED">อนุมัติแล้ว (Approved)</option>
-                <option value="SENT">ส่งลูกค้าแล้ว (Sent)</option>
-                <option value="ACCEPTED">ลูกค้ารับราคา (Accepted)</option>
-                <option value="CANCELLED">ยกเลิก (Cancelled)</option>
+                <option value="IN_PROGRESS">กำลังจัดทำ</option>
+                <option value="PENDING_REVIEW">รออนุมัติ</option>
+                <option value="APPROVED">อนุมัติแล้ว</option>
               </select>
             </div>
 

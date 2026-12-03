@@ -49,7 +49,11 @@ export async function GET(request: Request) {
       where.documentType = docType;
     }
 
-    if (status) {
+    if (status === 'IN_PROGRESS') {
+      where.status = { in: ['IN_PROGRESS', 'DRAFT'] };
+    } else if (status === 'APPROVED') {
+      where.status = { in: ['APPROVED', 'SENT', 'ACCEPTED'] };
+    } else if (status) {
       where.status = status;
     }
 
