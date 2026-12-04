@@ -756,6 +756,12 @@ export default function EditDocumentPage() {
     switch (field) {
       case 'customerName':
         setCustomerName(value);
+        if (selectedCustomerId) {
+          const currentCust = customers.find((x) => x.id === selectedCustomerId);
+          if (!currentCust || currentCust.name !== value) {
+            setSelectedCustomerId('');
+          }
+        }
         break;
       case 'customerAddress':
         setCustomerAddress(value);
@@ -1097,9 +1103,9 @@ export default function EditDocumentPage() {
         )}
 
         {/* ONE SHEET: heading cells -> BOQ grid -> totals rows, in a single continuous card (same as the create page) */}
-        <div className="bg-white rounded-xl border border-slate-300 shadow-xs overflow-hidden" data-testid="boq-sheet">
+        <div className="bg-white rounded-xl border border-slate-300 shadow-xs overflow-visible" data-testid="boq-sheet">
           {/* Sheet bar: view tabs on the left, document method + import on the right */}
-          <div className="flex flex-wrap items-stretch justify-between gap-x-3 bg-[#f3f6f4] border-b border-slate-300">
+          <div className="flex flex-wrap items-stretch justify-between gap-x-3 bg-[#f3f6f4] border-b border-slate-300 rounded-t-xl">
             <div className="flex items-stretch">
               <span className="inline-flex items-center gap-1.5 px-3 text-xs font-bold text-blue-800 border-r border-slate-300 font-mono">
                 <span className="w-2 h-2 rounded-full bg-blue-500"></span>
