@@ -94,7 +94,7 @@ export function calculateDocumentTotals(input: DocumentTotalsInput): DocumentTot
 
   const afterDiscount = round2(Math.max(0, subtotal - discountAmount));
 
-  // Overhead & Profit (ค่าดำเนินการและผลกำไร — internal-only reference formula, not added to customer PDF totals)
+  // Overhead & Profit (ค่าดำเนินการและผลกำไร — supports % or Baht manual input)
   const overheadType: 'PERCENT' | 'AMOUNT' = input.overheadType === 'AMOUNT' ? 'AMOUNT' : 'PERCENT';
   const overheadAmount =
     overheadType === 'AMOUNT'
@@ -103,8 +103,8 @@ export function calculateDocumentTotals(input: DocumentTotalsInput): DocumentTot
 
   const internalTotalWithOverhead = round2(afterDiscount + overheadAmount);
 
-  // Customer-facing quotation base for VAT (table items minus discount only)
-  const baseForTax = afterDiscount;
+  // Price with Overhead before VAT
+  const baseForTax = internalTotalWithOverhead;
 
   let totalBeforeVat = 0;
   let vatAmount = 0;

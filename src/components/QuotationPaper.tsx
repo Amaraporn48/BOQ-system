@@ -37,7 +37,7 @@ export default function QuotationPaper({
     email: 'Technicalwater2015@gmail.com',
   };
 
-  // Flatten categories/items and compute customer-facing totals (NO overhead/profit on customer PDF)
+  // Flatten categories/items and compute totals (Overhead & Profit included; label shown cleanly without % / rate)
   const { rows: flatRows, totalMaterial, totalLabour, itemsSubtotal } = flattenBoqCategories(
     activeRev?.categories || []
   );
@@ -45,27 +45,34 @@ export default function QuotationPaper({
   const subtotal = itemsSubtotal > 0 ? itemsSubtotal : Number(activeRev?.subtotal) || 0;
   const discountAmount = Math.max(0, Number(activeRev?.discountAmount) || 0);
   const afterDiscount = Math.max(0, Math.round((subtotal - discountAmount) * 100) / 100);
+  const overheadType = activeRev?.overheadType === 'AMOUNT' ? 'AMOUNT' : 'PERCENT';
+  const overheadRate = activeRev?.overheadRate !== undefined ? Math.max(0, Number(activeRev.overheadRate) || 0) : 10.0;
+  const overheadAmount =
+    overheadType === 'AMOUNT'
+      ? Math.round(overheadRate * 100) / 100
+      : Math.round(((afterDiscount * overheadRate) / 100) * 100) / 100;
+  const baseForTax = Math.round((afterDiscount + overheadAmount) * 100) / 100;
   const vatRate = activeRev?.vatRate !== undefined ? Number(activeRev.vatRate) : 7.0;
   const isVatIncluded = Boolean(activeRev?.isVatIncluded);
 
-  let totalBeforeVat = afterDiscount;
+  let totalBeforeVat = baseForTax;
   let vatAmount = 0;
-  let grandTotal = afterDiscount;
+  let grandTotal = baseForTax;
 
   if (itemsSubtotal === 0 && Number(activeRev?.grandTotal) > 0 && subtotal === 0) {
     grandTotal = Number(activeRev.grandTotal);
     totalBeforeVat = grandTotal;
     vatAmount = 0;
   } else if (vatRate <= 0) {
-    totalBeforeVat = afterDiscount;
+    totalBeforeVat = baseForTax;
     vatAmount = 0;
-    grandTotal = afterDiscount;
+    grandTotal = baseForTax;
   } else if (isVatIncluded) {
-    grandTotal = afterDiscount;
+    grandTotal = baseForTax;
     totalBeforeVat = Math.round((grandTotal / (1 + vatRate / 100)) * 100) / 100;
     vatAmount = Math.round((grandTotal - totalBeforeVat) * 100) / 100;
   } else {
-    totalBeforeVat = afterDiscount;
+    totalBeforeVat = baseForTax;
     vatAmount = Math.round(((totalBeforeVat * vatRate) / 100) * 100) / 100;
     grandTotal = Math.round((totalBeforeVat + vatAmount) * 100) / 100;
   }
@@ -91,7 +98,7 @@ export default function QuotationPaper({
   });
 
   const totalPages = boqPages.length + photoPages.length;
-  const summaryRowSpan = 4;
+  const summaryRowSpan = 5;
 
   const renderHeaderAndInfo = (pageNumber: number) => (
     <>
@@ -502,6 +509,18 @@ export default function QuotationPaper({
                         </td>
                         <td className="border-r border-b border-black p-1 text-right font-mono font-semibold text-[9.5px] sm:text-[10px]">
                           {subtotal.toLocaleString('th-TH', { minimumFractionDigits: 2 })}
+                        </td>
+                      </tr>
+
+                      <tr>
+                        <td
+                          colSpan={4}
+                          className="border-r border-b border-black p-1 pl-2 text-left font-semibold text-[9.5px] sm:text-[10px]"
+                        >
+                          ค่าดำเนินการและผลกำไร
+                        </td>
+                        <td className="border-r border-b border-black p-1 text-right font-mono font-semibold text-[9.5px] sm:text-[10px]">
+                          {overheadAmount.toLocaleString('th-TH', { minimumFractionDigits: 2 })}
                         </td>
                       </tr>
 

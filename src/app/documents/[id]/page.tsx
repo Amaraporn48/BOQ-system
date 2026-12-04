@@ -893,37 +893,6 @@ export default function DocumentDetailPage() {
                   company={settings}
                 />
 
-                {/* Internal-only Overhead & Profit summary (web only, never shown on PDF) */}
-                {(Number(activeRev?.overheadAmount) > 0 || Number(activeRev?.overheadRate) > 0) && (
-                  <div className="no-print max-w-[210mm] mx-auto w-full flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-950 shadow-xs">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="px-2 py-0.5 rounded bg-amber-100 border border-amber-300 text-amber-800 text-[10px] font-bold">
-                        เฉพาะในเว็บ • ไม่แสดงใน PDF
-                      </span>
-                      <span className="font-semibold">
-                        ค่าดำเนินการและผลกำไร (
-                        {activeRev?.overheadType === 'AMOUNT'
-                          ? 'กรอกเป็นบาท'
-                          : `${Number(activeRev?.overheadRate || 0)}%`}
-                        ):
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-3 font-mono">
-                      <strong className="text-amber-900">
-                        ฿{(Number(activeRev?.overheadAmount) || 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
-                      </strong>
-                      <span className="text-amber-700 text-[11px]">
-                        (ยอดอ้างอิงรวมค่าดำเนินการ: ฿
-                        {(
-                          Math.max(0, (Number(activeRev?.subtotal) || 0) - (Number(activeRev?.discountAmount) || 0)) +
-                          (Number(activeRev?.overheadAmount) || 0)
-                        ).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
-                        )
-                      </span>
-                    </div>
-                  </div>
-                )}
-
                 {/* Subtle Attachment & Photo Management Bar at Bottom */}
                 <div className="max-w-[210mm] mx-auto w-full flex flex-wrap items-center justify-between gap-3 p-3.5 bg-white rounded-xl border border-slate-200 text-xs shadow-xs">
                   <div className="flex items-center gap-2 text-slate-600">
