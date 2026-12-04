@@ -30,7 +30,7 @@ export interface UserSessionPayload {
   username: string;
   name: string;
   role: string;
-  email: string;
+  email?: string | null;
 }
 
 export async function createSessionToken(payload: UserSessionPayload): Promise<string> {

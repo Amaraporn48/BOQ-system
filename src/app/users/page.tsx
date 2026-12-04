@@ -210,7 +210,7 @@ export default function UsersPage() {
                   <tr key={u.id} className="hover:bg-slate-50 transition">
                     <td className="p-3 font-bold text-slate-800">{u.name}</td>
                     <td className="p-3 font-mono text-slate-600">@{u.username}</td>
-                    <td className="p-3 text-slate-500">{u.email}</td>
+                    <td className="p-3 text-slate-500">{u.email || '-'}</td>
                     <td className="p-3 text-center">
                       <span
                         className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${
@@ -333,13 +333,12 @@ export default function UsersPage() {
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">อีเมล</label>
+                <label className="block font-semibold text-slate-700 mb-1">อีเมล (ไม่บังคับ)</label>
                 <input
                   type="email"
-                  required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="somsak@siamengineering.co.th"
+                  placeholder="ไม่บังคับกรอก (เช่น name@technical-water.com)"
                   className="w-full border border-slate-300 rounded p-2"
                 />
               </div>
@@ -457,13 +456,12 @@ export default function UsersPage() {
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">อีเมล</label>
+                <label className="block font-semibold text-slate-700 mb-1">อีเมล (ไม่บังคับ)</label>
                 <input
                   type="email"
-                  required
                   value={editEmail}
                   onChange={(e) => setEditEmail(e.target.value)}
-                  placeholder="somsak@siamengineering.co.th"
+                  placeholder="ไม่บังคับกรอก (เช่น name@technical-water.com)"
                   className="w-full border border-slate-300 rounded p-2 focus:ring-1 focus:ring-blue-500 focus:outline-none"
                 />
               </div>

@@ -8,7 +8,7 @@ export interface AuthUser {
   username: string;
   name: string;
   role: string;
-  email: string;
+  email?: string | null;
 }
 
 interface AuthContextType {

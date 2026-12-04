@@ -46,21 +46,29 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'กรุณากรอกข้อมูลผู้ใช้ให้ครบถ้วน' }, { status: 400 });
     }
 
+    const cleanUsername = String(username).trim().replace(/^@/, '');
+    const cleanEmail = email && String(email).trim() ? String(email).trim() : null;
+
     const existing = await prisma.user.findFirst({
       where: {
-        OR: [{ username: username.trim() }, { email: email.trim() }],
+        OR: cleanEmail
+          ? [{ username: cleanUsername }, { email: cleanEmail }]
+          : [{ username: cleanUsername }],
       },
     });
 
     if (existing) {
-      return NextResponse.json({ error: 'ชื่อผู้ใช้หรืออีเมลนี้มีอยู่ในระบบแล้ว' }, { status: 400 });
+      return NextResponse.json(
+        { error: existing.username === cleanUsername ? 'ชื่อผู้ใช้ (Username) นี้มีอยู่ในระบบแล้ว' : 'อีเมลนี้มีอยู่ในระบบแล้ว' },
+        { status: 400 }
+      );
     }
 
     const passwordHash = await hashPassword(password);
     const user = await prisma.user.create({
       data: {
-        username: username.trim(),
-        email: email.trim(),
+        username: cleanUsername,
+        email: cleanEmail,
         passwordHash,
         name: name.trim(),
         role: role === 'admin' ? 'admin' : 'staff',
@@ -139,16 +147,18 @@ export async function PUT(request: Request) {
       data.username = cleanUsername;
     }
 
-    if (email !== undefined && email.trim()) {
-      const cleanEmail = email.trim();
-      const existingEmail = await prisma.user.findFirst({
-        where: {
-          email: cleanEmail,
-          NOT: { id },
-        },
-      });
-      if (existingEmail) {
-        return NextResponse.json({ error: 'อีเมลนี้มีอยู่ในระบบแล้ว' }, { status: 400 });
+    if (email !== undefined) {
+      const cleanEmail = String(email || '').trim() || null;
+      if (cleanEmail) {
+        const existingEmail = await prisma.user.findFirst({
+          where: {
+            email: cleanEmail,
+            NOT: { id },
+          },
+        });
+        if (existingEmail) {
+          return NextResponse.json({ error: 'อีเมลนี้มีอยู่ในระบบแล้ว' }, { status: 400 });
+        }
       }
       data.email = cleanEmail;
     }

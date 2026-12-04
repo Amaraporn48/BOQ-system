@@ -195,7 +195,7 @@ export function Sidebar() {
           id: user.id,
           name: profileName.trim(),
           username: profileUsername.trim(),
-          email: profileEmail.trim() || undefined,
+          email: profileEmail.trim(),
           password: profilePassword.trim() || undefined,
           currentPassword: profileCurrentPassword.trim() || undefined,
         }),
@@ -549,13 +549,13 @@ export function Sidebar() {
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  อีเมล (Email)
+                  อีเมล (ไม่บังคับ)
                 </label>
                 <input
                   type="email"
                   value={profileEmail}
                   onChange={(e) => setProfileEmail(e.target.value)}
-                  placeholder="name@company.com"
+                  placeholder="ไม่บังคับกรอก (เช่น name@technical-water.com)"
                   className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
                 />
               </div>
