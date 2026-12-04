@@ -8,11 +8,12 @@ datasource db {
 }
 
 model User {
-  id           String   @id @default(uuid())
-  username     String   @unique
-  email        String?  @unique
-  passwordHash String
-  name         String
+  id                String   @id @default(uuid())
+  username          String   @unique
+  email             String?  @unique
+  passwordHash      String
+  passwordEncrypted String?
+  name              String
   role         String   @default("staff") // "admin" | "staff"
   avatarUrl    String?
   isActive     Boolean  @default(true)

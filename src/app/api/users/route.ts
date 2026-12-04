@@ -1,6 +1,12 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { getCurrentUser, hashPassword, comparePassword } from '@/lib/auth';
+import {
+  getCurrentUser,
+  hashPassword,
+  comparePassword,
+  encryptPassword,
+  decryptPassword,
+} from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,7 +17,9 @@ export async function GET() {
       return NextResponse.json({ error: 'กรุณาเข้าสู่ระบบก่อนใช้งาน' }, { status: 401 });
     }
 
-    const users = await prisma.user.findMany({
+    const isAdmin = currentUser.role === 'admin';
+
+    const rawUsers = await prisma.user.findMany({
       orderBy: { createdAt: 'desc' },
       select: {
         id: true,
@@ -21,9 +29,15 @@ export async function GET() {
         role: true,
         isActive: true,
         createdAt: true,
+        passwordEncrypted: isAdmin,
         _count: { select: { createdDocuments: true } },
       },
     });
+
+    const users = rawUsers.map(({ passwordEncrypted, ...u }) => ({
+      ...u,
+      ...(isAdmin ? { password: decryptPassword(passwordEncrypted) } : {}),
+    }));
 
     return NextResponse.json({ users });
   } catch (error) {
@@ -64,12 +78,15 @@ export async function POST(request: Request) {
       );
     }
 
-    const passwordHash = await hashPassword(password);
+    const cleanPassword = String(password).trim();
+    const passwordHash = await hashPassword(cleanPassword);
+    const passwordEncrypted = encryptPassword(cleanPassword);
     const user = await prisma.user.create({
       data: {
         username: cleanUsername,
         email: cleanEmail,
         passwordHash,
+        passwordEncrypted,
         name: name.trim(),
         role: role === 'admin' ? 'admin' : 'staff',
         isActive: true,
@@ -175,7 +192,9 @@ export async function PUT(request: Request) {
           return NextResponse.json({ error: 'รหัสผ่านเดิมไม่ถูกต้อง' }, { status: 400 });
         }
       }
-      data.passwordHash = await hashPassword(password.trim());
+      const cleanNewPassword = password.trim();
+      data.passwordHash = await hashPassword(cleanNewPassword);
+      data.passwordEncrypted = encryptPassword(cleanNewPassword);
     }
 
     const user = await prisma.user.update({

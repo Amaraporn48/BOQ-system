@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { comparePassword, createSessionToken, COOKIE_NAME } from '@/lib/auth';
+import { comparePassword, createSessionToken, COOKIE_NAME, encryptPassword } from '@/lib/auth';
 
 export async function POST(request: Request) {
   try {
@@ -21,6 +21,18 @@ export async function POST(request: Request) {
     const isValid = await comparePassword(password, user.passwordHash);
     if (!isValid) {
       return NextResponse.json({ error: 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง' }, { status: 401 });
+    }
+
+    // Backfill encrypted password for legacy accounts upon successful login
+    if (!user.passwordEncrypted) {
+      try {
+        await prisma.user.update({
+          where: { id: user.id },
+          data: { passwordEncrypted: encryptPassword(password) },
+        });
+      } catch (err) {
+        console.warn('Backfill passwordEncrypted failed:', err);
+      }
     }
 
     const token = await createSessionToken({
