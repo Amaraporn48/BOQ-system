@@ -184,6 +184,7 @@ model BoqCategory {
   id         String           @id @default(uuid())
   revisionId String
   revision   DocumentRevision @relation(fields: [revisionId], references: [id], onDelete: Cascade)
+  itemCode   String?
   name       String
   orderIndex Int              @default(0)
   subtotal   Float            @default(0.0)
@@ -200,6 +201,7 @@ model BoqItem {
   category      BoqCategory?     @relation(fields: [categoryId], references: [id], onDelete: Cascade)
   
   itemNo        Int              @default(1)
+  itemCode      String?
   description   String
   specification String?
   unit          String           @default("งาน")

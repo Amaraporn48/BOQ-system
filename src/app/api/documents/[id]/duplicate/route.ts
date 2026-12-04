@@ -107,6 +107,7 @@ export async function POST(
         const newCat = await tx.boqCategory.create({
           data: {
             revisionId: newRev.id,
+            itemCode: cat.itemCode,
             name: cat.name,
             orderIndex: cat.orderIndex,
             subtotal: cat.subtotal,
@@ -119,10 +120,15 @@ export async function POST(
               revisionId: newRev.id,
               categoryId: newCat.id,
               itemNo: it.itemNo,
+              itemCode: it.itemCode,
               description: it.description,
               specification: it.specification,
               unit: it.unit,
               quantity: it.quantity,
+              materialPrice: it.materialPrice,
+              materialAmount: it.materialAmount,
+              laborPrice: it.laborPrice,
+              laborAmount: it.laborAmount,
               unitPrice: it.unitPrice,
               amount: it.amount,
               notes: it.notes,

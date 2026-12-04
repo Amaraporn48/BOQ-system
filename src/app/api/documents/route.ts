@@ -396,6 +396,7 @@ export async function POST(request: Request) {
         const category = await tx.boqCategory.create({
           data: {
             revisionId: rev.id,
+            itemCode: catData.itemCode !== undefined ? catData.itemCode : null,
             name: catData.name || `หมวดงานที่ ${cIdx + 1}`,
             orderIndex: cIdx,
             subtotal: 0,
@@ -424,6 +425,7 @@ export async function POST(request: Request) {
               revisionId: rev.id,
               categoryId: category.id,
               itemNo: item.itemNo || iIdx + 1,
+              itemCode: item.itemCode !== undefined ? item.itemCode : null,
               description: item.description || '',
               specification: item.specification || null,
               unit: item.unit || 'งาน',

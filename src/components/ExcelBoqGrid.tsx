@@ -10,6 +10,7 @@ import {
   ClipboardPaste,
   CornerDownLeft,
   ListTree,
+  ListOrdered,
   FolderPlus,
   Sparkles,
   Download,
@@ -20,6 +21,7 @@ import {
 export interface ExcelBoqRow {
   id: string;
   rowType: 'category' | 'item';
+  itemCode?: string;
   description: string;
   unit: string;
   quantity: string; // keep as string while editing for natural Excel typing
@@ -53,7 +55,7 @@ const COLUMNS: {
   editable: boolean;
   align: 'left' | 'center' | 'right';
 }[] = [
-  { key: 'items', letter: 'A', label: 'Items', editable: false, align: 'center' },
+  { key: 'items', letter: 'A', label: 'Items', editable: true, align: 'center' },
   { key: 'description', letter: 'B', label: 'Description', editable: true, align: 'left' },
   { key: 'unit', letter: 'C', label: 'Unit', editable: true, align: 'center' },
   { key: 'quantity', letter: 'D', label: 'Quantity', editable: true, align: 'right' },
@@ -66,11 +68,16 @@ const COLUMNS: {
 
 const EDITABLE_COL_INDICES = COLUMNS.map((c, idx) => (c.editable ? idx : -1)).filter((i) => i !== -1);
 
-export function createEmptyExcelRow(rowType: 'category' | 'item' = 'item'): ExcelBoqRow {
+export function createEmptyExcelRow(
+  rowType: 'category' | 'item' = 'item',
+  itemCode?: string
+): ExcelBoqRow {
+  const resolvedCode = itemCode !== undefined ? itemCode : rowType === 'category' ? '1' : '';
   return {
     id: `row_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
     rowType,
-    description: rowType === 'item' ? '- ' : '',
+    itemCode: resolvedCode,
+    description: rowType === 'item' && !resolvedCode ? '- ' : '',
     unit: rowType === 'category' ? '' : 'JOB',
     quantity: rowType === 'category' ? '' : '1',
     materialPrice: '',
@@ -111,11 +118,16 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
   const isDraggingRef = useRef(false);
   const skipFocusCollapseRef = useRef(false);
 
-  // Compute category numbers (1, 2, 3...) and calculated amounts per row
+  // Compute display item numbers (respecting user edits/deletions) and calculated amounts per row
   const computedRows = useMemo(() => {
-    let catCounter = 0;
+    let fallbackCatCounter = 0;
     return rows.map((r) => {
-      const itemNo = r.rowType === 'category' ? String(++catCounter) : '';
+      const itemNo =
+        r.itemCode !== undefined
+          ? r.itemCode
+          : r.rowType === 'category'
+            ? String(++fallbackCatCounter)
+            : '';
       const q = parseNum(r.quantity);
       const mp = parseNum(r.materialPrice);
       const lp = parseNum(r.laborPrice);
@@ -336,6 +348,50 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
     });
   };
 
+  const getNextMainNumber = (beforeIndex: number, list: ExcelBoqRow[] = rows) => {
+    let maxMain = 0;
+    const limit = Math.min(beforeIndex, list.length);
+    for (let i = 0; i < limit; i++) {
+      const r = list[i];
+      if (r.rowType === 'category') {
+        const code = (r.itemCode ?? '').trim();
+        if (/^\d+$/.test(code)) {
+          maxMain = Math.max(maxMain, parseInt(code, 10));
+        }
+      }
+    }
+    return String(maxMain + 1);
+  };
+
+  const getNextSubNumber = (beforeIndex: number, list: ExcelBoqRow[] = rows) => {
+    const limit = Math.min(beforeIndex, list.length);
+    let parentIdx = -1;
+    let parentCode = '1';
+    for (let i = limit - 1; i >= 0; i--) {
+      const r = list[i];
+      if (r.rowType === 'category') {
+        const code = (r.itemCode ?? '').trim();
+        if (code) {
+          parentIdx = i;
+          parentCode = code;
+          break;
+        }
+      }
+    }
+
+    const escaped = parentCode.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const subRegex = new RegExp(`^${escaped}\\.(\\d+)$`);
+    let maxSub = 0;
+    for (let i = Math.max(0, parentIdx + 1); i < limit; i++) {
+      const code = (list[i].itemCode ?? '').trim();
+      const m = code.match(subRegex);
+      if (m) {
+        maxSub = Math.max(maxSub, parseInt(m[1], 10));
+      }
+    }
+    return `${parentCode}.${maxSub + 1}`;
+  };
+
   const updateRowField = (rowIndex: number, key: keyof ExcelBoqRow, value: any) => {
     let sanitizedValue = value;
     if (key === 'quantity' || key === 'materialPrice' || key === 'laborPrice') {
@@ -346,13 +402,30 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
       }
     }
     const next = [...rows];
-    next[rowIndex] = { ...next[rowIndex], [key]: sanitizedValue };
+    const updatedRow: ExcelBoqRow = { ...next[rowIndex], [key]: sanitizedValue };
+    // When user types a number into an empty '- ' item's itemCode, remove the stray '- ' prefix
+    if (key === 'itemCode' && updatedRow.rowType === 'item') {
+      const codeTrim = String(sanitizedValue || '').trim();
+      const descTrim = (updatedRow.description || '').trim();
+      if (codeTrim && (descTrim === '-' || descTrim === '')) {
+        updatedRow.description = '';
+      }
+    }
+    next[rowIndex] = updatedRow;
     onChange(next);
   };
 
-  const insertRowAt = (index: number, rowType: 'category' | 'item') => {
+  const insertRowAt = (index: number, kind: 'category' | 'subitem' | 'item') => {
     const next = [...rows];
-    next.splice(index, 0, createEmptyExcelRow(rowType));
+    let newRow: ExcelBoqRow;
+    if (kind === 'category') {
+      newRow = createEmptyExcelRow('category', getNextMainNumber(index, next));
+    } else if (kind === 'subitem') {
+      newRow = createEmptyExcelRow('item', getNextSubNumber(index, next));
+    } else {
+      newRow = createEmptyExcelRow('item', '');
+    }
+    next.splice(index, 0, newRow);
     onChange(next);
     requestAnimationFrame(() => focusCell(index, 1));
   };
@@ -360,9 +433,17 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
   const duplicateRowAt = (index: number) => {
     const src = rows[index];
     if (!src) return;
+    let nextCode = src.itemCode ?? '';
+    const trimmedCode = nextCode.trim();
+    if (src.rowType === 'category' && /^\d+$/.test(trimmedCode)) {
+      nextCode = getNextMainNumber(index + 1, rows);
+    } else if (src.rowType === 'item' && trimmedCode.includes('.')) {
+      nextCode = getNextSubNumber(index + 1, rows);
+    }
     const copy: ExcelBoqRow = {
       ...src,
       id: `row_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      itemCode: nextCode,
     };
     const next = [...rows];
     next.splice(index + 1, 0, copy);
@@ -372,7 +453,7 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
 
   const removeRowAt = (index: number) => {
     if (rows.length <= 1) {
-      onChange([createEmptyExcelRow('category')]);
+      onChange([createEmptyExcelRow('category', '1')]);
       return;
     }
     const next = rows.filter((_, i) => i !== index);
@@ -396,7 +477,9 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
     const nextType = cur.rowType === 'category' ? 'item' : 'category';
     const trimmed = (cur.description || '').trim();
     let nextDesc = cur.description;
+    let nextCode = cur.itemCode ?? '';
     if (nextType === 'item') {
+      nextCode = '';
       if (!trimmed || trimmed === '-') {
         nextDesc = '- ';
       } else if (!trimmed.startsWith('-') && !trimmed.startsWith('•')) {
@@ -404,11 +487,15 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
       }
     } else {
       nextDesc = cur.description.replace(/^\s*[-•]\s*/, '').trim();
+      if (!nextCode.trim() || nextCode.includes('.')) {
+        nextCode = getNextMainNumber(index, rows);
+      }
     }
     const next = [...rows];
     next[index] = {
       ...cur,
       rowType: nextType,
+      itemCode: nextCode,
       description: nextDesc,
       unit: nextType === 'item' && !cur.unit ? 'JOB' : cur.unit,
       quantity: nextType === 'item' && !cur.quantity ? '1' : cur.quantity,
@@ -455,10 +542,15 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
 
       if (startCol === 0 && cells.length >= 2) {
         const firstCol = cells[0].trim();
-        if (/^\d+(\.\d+)?$/.test(firstCol)) {
+        if (/^\d+$/.test(firstCol)) {
           rowObj.rowType = 'category';
-        } else if (!firstCol) {
+          rowObj.itemCode = firstCol;
+        } else if (firstCol) {
           rowObj.rowType = 'item';
+          rowObj.itemCode = firstCol;
+        } else {
+          rowObj.rowType = 'item';
+          rowObj.itemCode = '';
         }
         colCursor = 1;
         cellStartIndex = 1;
@@ -470,12 +562,15 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
         const colKey = COLUMNS[gridColIdx].key;
         const val = cells[cOffset].trim();
 
-        if (colKey === 'description') {
+        if (colKey === 'items') {
+          rowObj.itemCode = val;
+        } else if (colKey === 'description') {
           // Auto-detect category vs sub-item when pasting into Description
-          if (val.startsWith('-')) {
+          const hasSubCode = rowObj.rowType === 'item' && Boolean((rowObj.itemCode || '').trim());
+          if (val.startsWith('-') && !hasSubCode) {
             rowObj.rowType = 'item';
             rowObj.description = val.startsWith('- ') ? val : `- ${val.slice(1).trim()}`;
-          } else if (rowObj.rowType === 'item' && val) {
+          } else if (rowObj.rowType === 'item' && !hasSubCode && val) {
             rowObj.description = `- ${val}`;
           } else {
             rowObj.description = val;
@@ -518,7 +613,12 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
       }
       e.preventDefault();
       if (rowIndex === rows.length - 1) {
-        const next = [...rows, createEmptyExcelRow('item')];
+        const curRow = rows[rowIndex];
+        const isNumberedSub = curRow?.rowType === 'item' && Boolean((curRow.itemCode || '').trim());
+        const newRow = isNumberedSub
+          ? createEmptyExcelRow('item', getNextSubNumber(rows.length, rows))
+          : createEmptyExcelRow('item', '');
+        const next = [...rows, newRow];
         onChange(next);
         requestAnimationFrame(() => focusCell(rowIndex + 1, colIndex));
       } else {
@@ -638,9 +738,7 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
     if (!activeRowObj || !activeComp) return '';
     switch (activeColDef.key) {
       case 'items':
-        return activeRowObj.rowType === 'category'
-          ? `=AUTO_ITEM_NO()  // ลำดับหัวข้อหลัก (${activeComp.itemNo})`
-          : '(แถวรายการย่อย - ไม่แสดงเลขลำดับ)';
+        return activeComp.itemNo;
       case 'description':
         return activeRowObj.description;
       case 'unit':
@@ -676,6 +774,15 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
           >
             <FolderPlus className="w-3.5 h-3.5" />
             + หัวข้อหลัก (1, 2, 3...)
+          </button>
+
+          <button
+            type="button"
+            onClick={() => insertRowAt(activeCell.row + 1, 'subitem')}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-2xs transition"
+          >
+            <ListOrdered className="w-3.5 h-3.5" />
+            + ข้อย่อย (1.1, 1.2...)
           </button>
 
           <button
@@ -771,7 +878,7 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
           value={getFormulaBarDisplay()}
           onChange={(e) => {
             if (!activeColDef.editable || !activeRowObj) return;
-            const k = activeColDef.key as keyof ExcelBoqRow;
+            const k = (activeColDef.key === 'items' ? 'itemCode' : activeColDef.key) as keyof ExcelBoqRow;
             updateRowField(activeCell.row, k, e.target.value);
           }}
           placeholder="เลือกช่องเพื่อแก้ไข หรือ Copy จาก Excel แล้วกด Ctrl+V / Cmd+V วางลงในตารางได้เลย"
@@ -806,7 +913,7 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
         <table className="w-full border-collapse text-xs table-fixed min-w-[960px]">
           <colgroup>
             <col className="w-9" />
-            <col className="w-12" />
+            <col className="w-14" />
             <col className="w-[340px]" />
             <col className="w-16" />
             <col className="w-20" />
@@ -959,13 +1066,17 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
                     {rIdx + 1}
                   </td>
 
-                  {/* Col A: Items (Auto Number for Categories) */}
+                  {/* Col A: Items (Editable/Deletable Item Number e.g. 1, 1.1, 1.2, or blank) */}
                   <td
-                    onMouseDown={(e) => handleCellMouseDown(e, rIdx, 0, true)}
+                    onMouseDown={(e) => handleCellMouseDown(e, rIdx, 0, false)}
                     onMouseEnter={() => handleCellMouseEnter(rIdx, 0)}
                     style={cellSelectionStyle(0)}
-                    className={`border-r border-slate-200 p-1 text-center font-mono cursor-cell ${
-                      isCat ? 'font-bold text-slate-900' : 'text-slate-300'
+                    className={`border-r border-slate-200 p-0 text-center font-mono ${
+                      isCat
+                        ? 'font-bold text-slate-900'
+                        : comp.itemNo.trim()
+                          ? 'font-semibold text-slate-700'
+                          : 'text-slate-400'
                     } ${cellRing(0)}`}
                   >
                     <input
@@ -973,12 +1084,15 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
                         cellRefs.current[`${rIdx}-0`] = el;
                       }}
                       type="text"
-                      readOnly
                       value={comp.itemNo}
                       onFocus={() => handleCellFocus(rIdx, 0)}
+                      onChange={(e) => updateRowField(rIdx, 'itemCode', e.target.value)}
                       onKeyDown={(e) => handleKeyDown(e, rIdx, 0)}
                       onPaste={(e) => handleCellPaste(e, rIdx, 0)}
-                      className="w-full text-center bg-transparent outline-none cursor-cell font-bold select-none"
+                      placeholder=""
+                      className={`w-full h-full px-1 py-1.5 text-center bg-transparent outline-none text-xs ${
+                        isCat ? 'font-bold text-slate-900' : 'font-semibold text-slate-700'
+                      }`}
                     />
                   </td>
 
@@ -998,6 +1112,7 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
                       onFocus={() => handleCellFocus(rIdx, 1)}
                       onBlur={() => {
                         if (row.rowType !== 'item') return;
+                        if (comp.itemNo.trim()) return;
                         const trimmed = (row.description || '').trim();
                         if (!trimmed || trimmed === '-') {
                           if (row.description !== '- ') updateRowField(rIdx, 'description', '- ');
@@ -1013,12 +1128,18 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
                       onKeyDown={(e) => handleKeyDown(e, rIdx, 1)}
                       onPaste={(e) => handleCellPaste(e, rIdx, 1)}
                       placeholder={
-                        isCat ? 'พิมพ์ชื่อหัวข้อหลัก...' : '- พิมพ์รายการย่อย (Shift+Enter ขึ้นบรรทัดใหม่)'
+                        isCat
+                          ? 'พิมพ์ชื่อหัวข้อหลัก...'
+                          : comp.itemNo.trim()
+                            ? 'พิมพ์รายละเอียดข้อย่อย (Shift+Enter ขึ้นบรรทัดใหม่)'
+                            : '- พิมพ์รายการย่อย (Shift+Enter ขึ้นบรรทัดใหม่)'
                       }
                       className={`w-full px-2 py-1.5 bg-transparent outline-none resize-none leading-snug text-xs ${
                         isCat
                           ? 'font-bold text-slate-950'
-                          : 'font-normal text-slate-800 pl-4'
+                          : comp.itemNo.trim()
+                            ? 'font-normal text-slate-800 pl-2'
+                            : 'font-normal text-slate-800 pl-4'
                       }`}
                     />
                   </td>
@@ -1329,11 +1450,19 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
           </button>
           <button
             type="button"
+            onClick={() => insertRowAt(contextMenu.rowIndex + 1, 'subitem')}
+            className="w-full px-3 py-1.5 text-left hover:bg-blue-50 hover:text-blue-800 flex items-center gap-2"
+          >
+            <ListOrdered className="w-3.5 h-3.5 text-blue-600" />
+            แทรกข้อย่อย (1.1, 1.2...) ด้านล่าง
+          </button>
+          <button
+            type="button"
             onClick={() => insertRowAt(contextMenu.rowIndex + 1, 'item')}
             className="w-full px-3 py-1.5 text-left hover:bg-emerald-50 hover:text-emerald-800 flex items-center gap-2"
           >
-            <Plus className="w-3.5 h-3.5 text-blue-600" />
-            แทรกรายการย่อยด้านล่าง
+            <Plus className="w-3.5 h-3.5 text-[#107c41]" />
+            แทรกรายการย่อย (-) ด้านล่าง
           </button>
           <button
             type="button"

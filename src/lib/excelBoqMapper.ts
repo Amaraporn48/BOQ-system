@@ -3,6 +3,7 @@ import { ExcelBoqRow, createEmptyExcelRow } from '@/components/ExcelBoqGrid';
 export interface MappedBoqItem {
   id?: string;
   itemNo: number;
+  itemCode?: string | null;
   description: string;
   specification: string;
   unit: string;
@@ -17,6 +18,7 @@ export interface MappedBoqItem {
 }
 
 export interface MappedCategory {
+  itemCode?: string | null;
   name: string;
   items: MappedBoqItem[];
 }
@@ -46,7 +48,8 @@ function buildBoqItem(
   itemNo: number,
   description: string,
   row: ExcelBoqRow,
-  defaultQty = 1
+  defaultQty = 1,
+  itemCode?: string
 ): MappedBoqItem {
   const q = row.quantity.trim() !== '' ? parseNum(row.quantity) : defaultQty;
   const m = parseNum(row.materialPrice);
@@ -58,6 +61,7 @@ function buildBoqItem(
 
   return {
     itemNo,
+    itemCode: itemCode !== undefined ? itemCode : (row.itemCode ?? '').trim(),
     description,
     specification: '',
     unit: row.unit.trim() || 'JOB',
@@ -87,10 +91,12 @@ export function excelRowsToCategories(rows: ExcelBoqRow[]): MappedCategory[] {
   if (nonEmptyRows.length === 0) {
     return [
       {
+        itemCode: '1',
         name: 'หมวดงานที่ 1',
         items: [
           {
             itemNo: 1,
+            itemCode: '',
             description: '',
             specification: '',
             unit: 'JOB',
@@ -126,11 +132,13 @@ export function excelRowsToCategories(rows: ExcelBoqRow[]): MappedCategory[] {
     const catName = g.catRow
       ? stripSubItemDash(g.catRow.description) || `หมวดงานที่ ${gIdx + 1}`
       : 'รายการงานและอุปกรณ์';
+    const catCode = g.catRow ? (g.catRow.itemCode ?? '').trim() : '';
 
     if (g.subItems.length === 0 && g.catRow) {
       return {
+        itemCode: catCode,
         name: catName,
-        items: [buildBoqItem(1, catName, g.catRow, 1)],
+        items: [buildBoqItem(1, catName, g.catRow, 1, catCode)],
       };
     }
 
@@ -139,15 +147,19 @@ export function excelRowsToCategories(rows: ExcelBoqRow[]): MappedCategory[] {
       g.catRow &&
       (parseNum(g.catRow.materialPrice) > 0 || parseNum(g.catRow.laborPrice) > 0)
     ) {
-      items.push(buildBoqItem(1, catName, g.catRow, 1));
+      items.push(buildBoqItem(1, catName, g.catRow, 1, catCode));
     }
 
     g.subItems.forEach((sub) => {
-      const formattedDesc = formatSubItemWithDash(sub.description) || sub.description.trim();
-      items.push(buildBoqItem(items.length + 1, formattedDesc, sub, 1));
+      const subCode = (sub.itemCode ?? '').trim();
+      const formattedDesc = subCode
+        ? stripSubItemDash(sub.description) || sub.description.trim()
+        : formatSubItemWithDash(sub.description) || sub.description.trim();
+      items.push(buildBoqItem(items.length + 1, formattedDesc, sub, 1, subCode));
     });
 
     return {
+      itemCode: catCode,
       name: catName,
       items,
     };
@@ -159,22 +171,31 @@ export function excelRowsToCategories(rows: ExcelBoqRow[]): MappedCategory[] {
  * for editing inside ExcelBoqGrid.
  */
 export function categoriesToExcelRows(
-  categories: { name: string; items: Partial<MappedBoqItem>[] }[]
+  categories: { itemCode?: string | null; name: string; items: Partial<MappedBoqItem>[] }[]
 ): ExcelBoqRow[] {
   if (!categories || categories.length === 0) {
-    return [createEmptyExcelRow('category'), createEmptyExcelRow('item')];
+    return [createEmptyExcelRow('category', '1'), createEmptyExcelRow('item', '')];
   }
 
   const rows: ExcelBoqRow[] = [];
   let uid = 0;
+  let legacyCatCounter = 0;
   const nextId = () => `mapped_${Date.now()}_${++uid}`;
 
   for (const cat of categories) {
     const items = cat.items || [];
     const catTitle = (cat.name || '').trim();
+    const catCode =
+      cat.itemCode !== undefined && cat.itemCode !== null
+        ? cat.itemCode
+        : String(++legacyCatCounter);
+
+    const firstItemCode = (items[0]?.itemCode ?? '').trim();
+    const firstHasDistinctSubCode = Boolean(firstItemCode) && firstItemCode !== catCode.trim();
 
     const isSingleItemCategory =
       items.length === 1 &&
+      !firstHasDistinctSubCode &&
       (!items[0].description?.trim() ||
         items[0].description.trim() === catTitle ||
         stripNumberPrefix(catTitle) === stripNumberPrefix(items[0].description));
@@ -188,6 +209,7 @@ export function categoriesToExcelRows(
       rows.push({
         id: nextId(),
         rowType: 'category',
+        itemCode: catCode,
         description: fullDesc,
         unit: it.unit || '',
         quantity: it.quantity ? String(it.quantity) : '',
@@ -197,6 +219,7 @@ export function categoriesToExcelRows(
     } else {
       const firstIsSelfHeader =
         items.length > 0 &&
+        !firstHasDistinctSubCode &&
         Boolean(catTitle) &&
         items[0].description?.trim() === catTitle;
 
@@ -205,6 +228,7 @@ export function categoriesToExcelRows(
       rows.push({
         id: nextId(),
         rowType: 'category',
+        itemCode: catCode,
         description: catTitle,
         unit: headerIt?.unit || '',
         quantity: headerIt?.quantity ? String(headerIt.quantity) : '',
@@ -217,11 +241,13 @@ export function categoriesToExcelRows(
         const fullDesc = [it.description?.trim() || '', it.specification?.trim() || '']
           .filter(Boolean)
           .join('\n');
+        const subCode = (it.itemCode ?? '').trim();
 
         rows.push({
           id: nextId(),
           rowType: 'item',
-          description: formatSubItemWithDash(fullDesc) || '- ',
+          itemCode: subCode,
+          description: subCode ? stripSubItemDash(fullDesc) || fullDesc : formatSubItemWithDash(fullDesc) || '- ',
           unit: it.unit || 'JOB',
           quantity: it.quantity ? String(it.quantity) : '1',
           materialPrice: it.materialPrice ? String(it.materialPrice) : '',
@@ -233,5 +259,5 @@ export function categoriesToExcelRows(
 
   return rows.length > 0
     ? rows
-    : [createEmptyExcelRow('category'), createEmptyExcelRow('item')];
+    : [createEmptyExcelRow('category', '1'), createEmptyExcelRow('item', '')];
 }

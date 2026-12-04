@@ -43,6 +43,7 @@ import QuotationPaper from '@/components/QuotationPaper';
 interface BoqItemInput {
   id?: string;
   itemNo: number;
+  itemCode?: string | null;
   description: string;
   specification: string;
   unit: string;
@@ -57,6 +58,7 @@ interface BoqItemInput {
 }
 
 interface CategoryInput {
+  itemCode?: string | null;
   name: string;
   items: BoqItemInput[];
 }
@@ -786,6 +788,7 @@ function NewDocumentForm() {
     sitePhotos: serializeSitePhotos(sitePhotos),
     categories: categories.map((cat, catIdx) => ({
       id: `preview-cat-${catIdx}`,
+      itemCode: cat.itemCode,
       name: cat.name,
       items: cat.items.map((item, itemIdx) => ({ ...item, id: `preview-item-${catIdx}-${itemIdx}` })),
     })),

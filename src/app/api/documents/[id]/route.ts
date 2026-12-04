@@ -359,6 +359,7 @@ export async function PUT(
             const category = await tx.boqCategory.create({
               data: {
                 revisionId: targetRev.id,
+                itemCode: catData.itemCode !== undefined ? catData.itemCode : null,
                 name: catData.name || `หมวดงานที่ ${cIdx + 1}`,
                 orderIndex: cIdx,
                 subtotal: 0,
@@ -387,6 +388,7 @@ export async function PUT(
                   revisionId: targetRev.id,
                   categoryId: category.id,
                   itemNo: item.itemNo || iIdx + 1,
+                  itemCode: item.itemCode !== undefined ? item.itemCode : null,
                   description: item.description || '',
                   specification: item.specification || null,
                   unit: item.unit || 'งาน',

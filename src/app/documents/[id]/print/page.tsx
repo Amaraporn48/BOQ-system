@@ -542,9 +542,14 @@ function DocumentPrintContent() {
             <tbody>
               {(activeRev?.categories || []).map((cat: any, cIdx: number) => {
                 const items = cat.items || [];
+                const catItemCode =
+                  cat.itemCode !== undefined && cat.itemCode !== null ? String(cat.itemCode) : String(cIdx + 1);
+                const firstSubCode = (items[0]?.itemCode || '').trim();
+                const firstHasDistinctSubCode = Boolean(firstSubCode) && firstSubCode !== catItemCode.trim();
                 // Check if this category represents a direct single line item (e.g. Item 2: งาน Protection)
                 const isSingleItemCategory =
                   items.length === 1 &&
+                  !firstHasDistinctSubCode &&
                   (cat.name.trim() === items[0].description?.trim() ||
                     items[0].description?.trim().includes(cat.name.trim()) ||
                     cat.name.trim().includes(items[0].description?.trim()) ||
@@ -570,7 +575,7 @@ function DocumentPrintContent() {
                   return (
                     <tr key={cat.id || cIdx} className="align-top">
                       <td className="border-x border-black p-1 text-center font-mono align-top">
-                        {cIdx + 1}
+                        {catItemCode}
                       </td>
                       <td className="border-r border-black p-1">
                         <div className="font-semibold text-black whitespace-pre-line">
@@ -616,7 +621,7 @@ function DocumentPrintContent() {
                     {/* Category Header Row */}
                     <tr className="font-bold align-top">
                       <td className="border-x border-black p-1 text-center font-mono">
-                        {cIdx + 1}
+                        {catItemCode}
                       </td>
                       {isLongTitle ? (
                         <td colSpan={2} className="border-r border-black p-1 font-bold text-black align-top">
@@ -653,21 +658,29 @@ function DocumentPrintContent() {
                           : q * lPrice;
                       const rowTotal = mAmt + lAmt > 0 ? mAmt + lAmt : Number(it.amount) || 0;
 
+                      const subItemCode = (it.itemCode || '').trim();
                       const rawSubDesc = (it.description || '').trim();
-                      const isSelfSub = rawSubDesc === (cat.name || '').trim() || formatDescriptionTitle(rawSubDesc) === formatDescriptionTitle(cat.name || '');
+                      const isSelfSub =
+                        !subItemCode &&
+                        (rawSubDesc === (cat.name || '').trim() ||
+                          formatDescriptionTitle(rawSubDesc) === formatDescriptionTitle(cat.name || ''));
                       const cleanedSubDesc = rawSubDesc.replace(/^[\s\-•]+/, '').trim();
                       const formattedSubDesc =
                         isSelfSub
                           ? rawSubDesc
-                          : cleanedSubDesc
-                          ? `- ${cleanedSubDesc}`
-                          : '';
+                          : subItemCode
+                            ? cleanedSubDesc || rawSubDesc
+                            : cleanedSubDesc
+                              ? `- ${cleanedSubDesc}`
+                              : '';
 
                       return (
                         <tr key={it.id} className="align-top">
-                          <td className="border-x border-black p-1 text-center font-mono text-slate-500"></td>
+                          <td className="border-x border-black p-1 text-center font-mono text-black">
+                            {subItemCode}
+                          </td>
                           <td className="border-r border-black p-1">
-                            <div className={`text-black whitespace-pre-line ${isSelfSub ? 'font-bold' : 'font-normal pl-2'}`}>
+                            <div className={`text-black whitespace-pre-line ${isSelfSub ? 'font-bold' : subItemCode ? 'font-normal pl-1' : 'font-normal pl-2'}`}>
                               {formattedSubDesc}
                             </div>
                             {it.specification && (

@@ -350,8 +350,13 @@ export default function QuotationPaper({
             <tbody>
               {(activeRev?.categories || []).map((cat: any, cIdx: number) => {
                 const items = cat.items || [];
+                const catItemCode =
+                  cat.itemCode !== undefined && cat.itemCode !== null ? String(cat.itemCode) : String(cIdx + 1);
+                const firstSubCode = (items[0]?.itemCode || '').trim();
+                const firstHasDistinctSubCode = Boolean(firstSubCode) && firstSubCode !== catItemCode.trim();
                 const isSingleItemCategory =
                   items.length === 1 &&
+                  !firstHasDistinctSubCode &&
                   (cat.name.trim() === items[0].description?.trim() ||
                     items[0].description?.trim().includes(cat.name.trim()) ||
                     cat.name.trim().includes(items[0].description?.trim()) ||
@@ -377,7 +382,7 @@ export default function QuotationPaper({
                   return (
                     <tr key={cat.id || cIdx} className="align-top">
                       <td className="border-x border-black p-1 text-center font-mono align-top">
-                        {cIdx + 1}
+                        {catItemCode}
                       </td>
                       <td className="border-r border-black p-1">
                         <div className="font-semibold text-black whitespace-pre-line">
@@ -420,7 +425,7 @@ export default function QuotationPaper({
                   <React.Fragment key={cat.id || cIdx}>
                     <tr className="font-bold align-top">
                       <td className="border-x border-black p-1 text-center font-mono">
-                        {cIdx + 1}
+                        {catItemCode}
                       </td>
                       <td
                         colSpan={isLongTitle ? 8 : 1}
@@ -459,14 +464,21 @@ export default function QuotationPaper({
                           : q * lPrice;
                       const rowTotal = mAmt + lAmt > 0 ? mAmt + lAmt : Number(it.amount) || 0;
 
+                      const subItemCode = (it.itemCode || '').trim();
                       const rawDesc = (it.description || '').trim();
                       const cleanedDesc = rawDesc.replace(/^[\s\-•]+/, '').trim();
-                      const displayDesc = cleanedDesc ? `- ${cleanedDesc}` : '';
+                      const displayDesc = subItemCode
+                        ? cleanedDesc || rawDesc
+                        : cleanedDesc
+                          ? `- ${cleanedDesc}`
+                          : '';
 
                       return (
                         <tr key={it.id || iIdx} className="align-top">
-                          <td className="border-x border-black p-1 text-center font-mono"></td>
-                          <td className="border-r border-black p-1 pl-3">
+                          <td className="border-x border-black p-1 text-center font-mono">
+                            {subItemCode}
+                          </td>
+                          <td className={`border-r border-black p-1 ${subItemCode ? 'pl-1.5' : 'pl-3'}`}>
                             <div className="text-black whitespace-pre-line">
                               {displayDesc}
                             </div>
