@@ -216,3 +216,59 @@ export async function PUT(request: Request) {
     return NextResponse.json({ error: 'เกิดข้อผิดพลาดในการแก้ไขผู้ใช้' }, { status: 500 });
   }
 }
+
+export async function DELETE(request: Request) {
+  try {
+    const currentUser = await getCurrentUser();
+    if (!currentUser || currentUser.role !== 'admin') {
+      return NextResponse.json({ error: 'เฉพาะ Admin เท่านั้นที่สามารถลบบัญชีผู้ใช้ได้' }, { status: 403 });
+    }
+
+    const { searchParams } = new URL(request.url);
+    const id = searchParams.get('id')?.trim();
+
+    if (!id) {
+      return NextResponse.json({ error: 'กรุณาระบุ ID ผู้ใช้ที่ต้องการลบ' }, { status: 400 });
+    }
+
+    if (id === currentUser.userId) {
+      return NextResponse.json({ error: 'ไม่สามารถลบบัญชีของตัวเองที่กำลังใช้งานอยู่ได้' }, { status: 400 });
+    }
+
+    const targetUser = await prisma.user.findUnique({ where: { id } });
+    if (!targetUser) {
+      return NextResponse.json({ error: 'ไม่พบผู้ใช้งานนี้ในระบบ' }, { status: 404 });
+    }
+
+    await prisma.$transaction(async (tx) => {
+      // Transfer ownership of related records to the current admin so no documents or history are lost
+      await tx.document.updateMany({
+        where: { createdById: id },
+        data: { createdById: currentUser.userId },
+      });
+      await tx.document.updateMany({
+        where: { updatedById: id },
+        data: { updatedById: currentUser.userId },
+      });
+      await tx.documentRevision.updateMany({
+        where: { createdById: id },
+        data: { createdById: currentUser.userId },
+      });
+      await tx.auditLog.updateMany({
+        where: { userId: id },
+        data: { userId: currentUser.userId },
+      });
+      await tx.documentTemplate.updateMany({
+        where: { createdById: id },
+        data: { createdById: null },
+      });
+
+      await tx.user.delete({ where: { id } });
+    });
+
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error('Delete user error:', error);
+    return NextResponse.json({ error: 'เกิดข้อผิดพลาดในการลบบัญชีผู้ใช้' }, { status: 500 });
+  }
+}

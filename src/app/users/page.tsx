@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { Header } from '@/components/Header';
-import { UserCog, Plus, Shield, User, CheckCircle, XCircle, X, Edit2 } from 'lucide-react';
+import { UserCog, Plus, Shield, User, CheckCircle, XCircle, X, Edit2, Trash2 } from 'lucide-react';
 
 export default function UsersPage() {
   const { user, loading, refreshUser } = useAuth();
@@ -161,6 +161,30 @@ export default function UsersPage() {
     }
   };
 
+  const handleDeleteUser = async (targetUser: any) => {
+    const docCount = targetUser._count?.createdDocuments || 0;
+    const msg =
+      docCount > 0
+        ? `ยืนยันการลบบัญชี "${targetUser.name}" (@${targetUser.username})?\n\nเอกสารจำนวน ${docCount} ฉบับที่บัญชีนี้สร้างไว้จะยังคงอยู่และถูกโอนชื่อผู้สร้างมาที่คุณแทน`
+        : `ยืนยันการลบบัญชี "${targetUser.name}" (@${targetUser.username}) ออกจากระบบถาวร?`;
+
+    if (!window.confirm(msg)) return;
+
+    try {
+      const res = await fetch(`/api/users?id=${encodeURIComponent(targetUser.id)}`, {
+        method: 'DELETE',
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        loadUsers();
+      } else {
+        alert(data.error || 'ไม่สามารถลบบัญชีได้');
+      }
+    } catch {
+      alert('เกิดข้อผิดพลาดในการเชื่อมต่อ');
+    }
+  };
+
   if (loading || !user) return <div className="p-8 text-center text-slate-400">กำลังโหลดข้อมูล...</div>;
 
   return (
@@ -248,16 +272,26 @@ export default function UsersPage() {
                           <span className="text-[11px] text-slate-400 italic">-</span>
                         )}
                         {user.role === 'admin' && u.id !== user.id && (
-                          <button
-                            onClick={() => toggleUserStatus(u.id, u.isActive)}
-                            className={`px-2.5 py-1 rounded text-[11px] font-semibold border transition ${
-                              u.isActive
-                                ? 'text-rose-700 border-rose-300 hover:bg-rose-50'
-                                : 'text-emerald-700 border-emerald-300 hover:bg-emerald-50'
-                            }`}
-                          >
-                            {u.isActive ? 'ระงับบัญชี' : 'เปิดใช้งาน'}
-                          </button>
+                          <>
+                            <button
+                              onClick={() => toggleUserStatus(u.id, u.isActive)}
+                              className={`px-2.5 py-1 rounded text-[11px] font-semibold border transition ${
+                                u.isActive
+                                  ? 'text-amber-700 border-amber-300 hover:bg-amber-50'
+                                  : 'text-emerald-700 border-emerald-300 hover:bg-emerald-50'
+                              }`}
+                            >
+                              {u.isActive ? 'ระงับบัญชี' : 'เปิดใช้งาน'}
+                            </button>
+                            <button
+                              onClick={() => handleDeleteUser(u)}
+                              className="px-2.5 py-1 rounded text-[11px] font-semibold border border-rose-300 text-rose-700 hover:bg-rose-50 inline-flex items-center gap-1 transition"
+                              title="ลบบัญชีผู้ใช้นี้ออกจากระบบ"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                              ลบ
+                            </button>
+                          </>
                         )}
                       </div>
                     </td>
