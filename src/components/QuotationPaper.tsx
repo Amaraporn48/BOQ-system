@@ -755,7 +755,7 @@ export default function QuotationPaper({
                   ) : null}
                 </div>
                 <div className="w-[160px] border-b border-dashed border-black mx-auto"></div>
-                <div className="h-4 flex items-center justify-center text-[8.5px] sm:text-[9px] font-bold text-black mt-0.5">
+                <div className="h-4 flex items-center justify-center text-[9px] sm:text-[9.5px] text-black font-medium mt-0.5">
                   ({activeRev?.approvedBy || 'ผู้มีอำนาจลงนาม / AUTHORIZED SIGNATURE'})
                 </div>
               </div>
