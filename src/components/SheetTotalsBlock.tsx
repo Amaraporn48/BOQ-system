@@ -1,11 +1,13 @@
 'use client';
 
 import React from 'react';
+import { EyeOff } from 'lucide-react';
 
 /**
- * Totals shown as the closing rows of the sheet, in the same order the money is calculated
- * (subtotal -> discount -> overhead and profit -> VAT -> grand total). The rate cells are editable;
- * every amount cell is calculated by calculateDocumentTotals in the page.
+ * Totals shown as the closing rows of the sheet.
+ * Customer-facing quotation totals (subtotal -> discount -> total before VAT -> VAT -> grand total)
+ * match the exported PDF 1:1. Overhead & Profit sits in an internal-only formula band (web only,
+ * hidden from PDF) with switchable % or Baht manual input.
  */
 
 interface SheetTotals {
@@ -14,6 +16,7 @@ interface SheetTotals {
   subtotal: number;
   discountAmount: number;
   overheadAmount: number;
+  internalTotalWithOverhead?: number;
   totalBeforeVat: number;
   vatAmount: number;
   grandTotal: number;
@@ -22,6 +25,8 @@ interface SheetTotals {
 
 interface SheetTotalsBlockProps {
   totals: SheetTotals;
+  overheadType: 'PERCENT' | 'AMOUNT';
+  onOverheadTypeChange: (value: 'PERCENT' | 'AMOUNT') => void;
   overheadRate: number;
   onOverheadRateChange: (value: number) => void;
   vatRate: number;
@@ -45,6 +50,8 @@ const CELL_INPUT =
 
 export function SheetTotalsBlock({
   totals,
+  overheadType,
+  onOverheadTypeChange,
   overheadRate,
   onOverheadRateChange,
   vatRate,
@@ -75,6 +82,11 @@ export function SheetTotalsBlock({
         : discountType === 'AMOUNT' && totals.subtotal > 0 && discountValue > totals.subtotal
           ? 'ส่วนลดเกินค่าใช้จ่ายทั้งหมด'
           : null;
+
+  const internalTotal =
+    totals.internalTotalWithOverhead !== undefined
+      ? totals.internalTotalWithOverhead
+      : Math.max(0, totals.subtotal - totals.discountAmount) + totals.overheadAmount;
 
   return (
     <div className="border-t border-slate-300 text-xs" data-testid="sheet-totals-block">
@@ -126,22 +138,6 @@ export function SheetTotalsBlock({
           {totals.discountAmount > 0 ? `-${money(totals.discountAmount)}` : money(0)}
         </div>
 
-        <div className={LABEL}>ค่าดำเนินการและผลกำไร</div>
-        <div className={CONTROL}>
-          <input
-            type="number"
-            step="any"
-            value={overheadRate}
-            onChange={(e) => onOverheadRateChange(Number(e.target.value) || 0)}
-            aria-label="ค่าดำเนินการและผลกำไร (เปอร์เซ็นต์)"
-            className={`${CELL_INPUT} w-16 text-right font-mono`}
-          />
-          <span className="text-slate-500">%</span>
-        </div>
-        <div className={AMOUNT} data-total="overheadAmount">
-          {money(totals.overheadAmount)}
-        </div>
-
         <div className={LABEL}>ราคารวมทั้งหมด</div>
         <div className={CONTROL} />
         <div className={AMOUNT} data-total="totalBeforeVat">
@@ -165,17 +161,65 @@ export function SheetTotalsBlock({
           {money(totals.vatAmount)}
         </div>
 
-        <div className={`${LABEL} font-bold text-slate-900 border-b-0 bg-[#f3f6f4]`}>รวมยอดเงินทั้งหมด</div>
-        <div className={`${CONTROL} border-b-0 bg-[#f3f6f4] justify-center text-[11px] text-slate-600`}>
+        <div className={`${LABEL} font-bold text-slate-900 bg-[#f3f6f4]`}>รวมยอดเงินทั้งหมด</div>
+        <div className={`${CONTROL} bg-[#f3f6f4] justify-center text-[11px] text-slate-600`}>
           ({totals.thaiBahtText})
         </div>
         <div
-          className={`${AMOUNT} border-b-0 bg-[#f3f6f4] font-extrabold text-blue-900 text-sm`}
+          className={`${AMOUNT} bg-[#f3f6f4] font-extrabold text-blue-900 text-sm`}
           data-total="grandTotal"
         >
           {money(totals.grandTotal)}
         </div>
+
+        {/* Internal-only Overhead & Profit reference row (shown in web editor only, hidden from PDF) */}
+        <div className="px-3 py-2 text-right border-r border-amber-200 bg-amber-50/70 flex flex-wrap items-center justify-end gap-1.5">
+          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-semibold">
+            <EyeOff className="w-3 h-3" />
+            เฉพาะในเว็บ • ไม่แสดงใน PDF
+          </span>
+          <span className="font-semibold text-amber-950">ค่าดำเนินการและผลกำไร</span>
+        </div>
+        <div className="px-2 py-1.5 border-r border-amber-200 bg-amber-50/70 flex items-center justify-end gap-1.5">
+          <select
+            value={overheadType}
+            onChange={(e) => onOverheadTypeChange(e.target.value as 'PERCENT' | 'AMOUNT')}
+            aria-label="ชนิดค่าดำเนินการและผลกำไร"
+            className="border border-amber-300 rounded px-1.5 py-0.5 text-xs bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"
+          >
+            <option value="PERCENT">%</option>
+            <option value="AMOUNT">บาท</option>
+          </select>
+          <input
+            type="number"
+            step="any"
+            min="0"
+            value={overheadRate}
+            onChange={(e) => {
+              const v = Number(e.target.value);
+              onOverheadRateChange(isNaN(v) || v < 0 ? 0 : v);
+            }}
+            aria-label="ค่าดำเนินการและผลกำไร"
+            placeholder={overheadType === 'PERCENT' ? 'เช่น 10' : 'เช่น 5000'}
+            className="border border-amber-300 rounded px-1.5 py-0.5 text-xs bg-white w-24 text-right font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
+          />
+        </div>
+        <div
+          className="px-3 py-2 text-right font-mono font-bold text-amber-900 bg-amber-50/90 flex items-center justify-end"
+          data-total="overheadAmount"
+        >
+          {money(totals.overheadAmount)}
+        </div>
       </div>
+
+      {totals.overheadAmount > 0 && (
+        <div className="px-3 py-1.5 text-[11px] text-amber-900 bg-amber-50/50 border-t border-amber-200/80 flex flex-wrap items-center justify-end gap-3">
+          <span>
+            สูตรคำนวณภายใน (ไม่บวกเข้าใบ PDF): ค่าใช้จ่ายสุทธิ + ค่าดำเนินการฯ ={' '}
+            <strong className="font-mono">฿{money(internalTotal)}</strong>
+          </span>
+        </div>
+      )}
 
       {discountError && (
         <p className="px-3 py-1.5 text-[11px] text-rose-600 font-semibold border-t border-slate-300 bg-rose-50">

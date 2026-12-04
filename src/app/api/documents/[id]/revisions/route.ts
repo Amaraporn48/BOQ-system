@@ -71,6 +71,7 @@ export async function POST(
       paymentTerms,
       executionDuration,
       warrantyDuration,
+      overheadType,
       overheadRate,
       attnName,
       contactPerson,
@@ -202,7 +203,8 @@ export async function POST(
     const activeIsVatIncluded = isVatIncluded !== undefined ? Boolean(isVatIncluded) : baseRevision.isVatIncluded;
     const activeDiscountType = discountType || baseRevision.discountType;
     const activeDiscountValue = discountValue !== undefined ? Number(discountValue) : baseRevision.discountValue;
-    const activeOverheadRate = overheadRate !== undefined ? Number(overheadRate) : (baseRevision.overheadRate || 10.0);
+    const activeOverheadType = (overheadType !== undefined ? overheadType : baseRevision.overheadType) === 'AMOUNT' ? 'AMOUNT' : 'PERCENT';
+    const activeOverheadRate = overheadRate !== undefined ? Number(overheadRate) : (baseRevision.overheadRate ?? 10.0);
 
     const totals = calculateDocumentTotals({
       items: flatItems,
@@ -210,6 +212,7 @@ export async function POST(
       isVatIncluded: activeIsVatIncluded,
       discountType: activeDiscountType === 'AMOUNT' ? 'AMOUNT' : 'PERCENT',
       discountValue: activeDiscountValue,
+      overheadType: activeOverheadType,
       overheadRate: activeOverheadRate,
     });
 
@@ -261,6 +264,7 @@ export async function POST(
           isVatIncluded: activeIsVatIncluded,
           discountType: activeDiscountType,
           discountValue: activeDiscountValue,
+          overheadType: activeOverheadType,
           overheadRate: activeOverheadRate,
           overheadAmount: totals.overheadAmount,
           subtotal: totals.subtotal,

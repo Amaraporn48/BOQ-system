@@ -198,6 +198,7 @@ export async function POST(request: Request) {
       paymentTerms,
       executionDuration,
       warrantyDuration,
+      overheadType = 'PERCENT',
       overheadRate = 10.0,
       vatRate = 7.0,
       isVatIncluded = false,
@@ -295,6 +296,7 @@ export async function POST(request: Request) {
         subtotal: g,
         discountAmount: 0,
         afterDiscount: g,
+        overheadType: 'PERCENT',
         overheadRate: 0,
         overheadAmount: 0,
         totalBeforeVat: g,
@@ -309,6 +311,7 @@ export async function POST(request: Request) {
         isVatIncluded: Boolean(isVatIncluded),
         discountType: discountType === 'AMOUNT' ? 'AMOUNT' : 'PERCENT',
         discountValue: Number(discountValue) || 0,
+        overheadType: overheadType === 'AMOUNT' ? 'AMOUNT' : 'PERCENT',
         overheadRate: Number(overheadRate) || 0,
       });
     }
@@ -375,6 +378,7 @@ export async function POST(request: Request) {
           isVatIncluded: Boolean(isVatIncluded),
           discountType: discountType === 'AMOUNT' ? 'AMOUNT' : 'PERCENT',
           discountValue: Number(discountValue) || 0,
+          overheadType: overheadType === 'AMOUNT' ? 'AMOUNT' : 'PERCENT',
           overheadRate: Number(overheadRate) || 0,
           overheadAmount: totals.overheadAmount,
           subtotal: totals.subtotal,

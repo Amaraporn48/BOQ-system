@@ -152,8 +152,9 @@ model DocumentRevision {
   discountType      String   @default("PERCENT") // "PERCENT" | "AMOUNT"
   discountValue     Float    @default(0.0)
 
-  overheadRate      Float    @default(10.0) // ค่าดำเนินการและผลกำไร %
-  overheadAmount    Float    @default(0.0)  // ค่าดำเนินการและผลกำไร บาท
+  overheadType      String   @default("PERCENT") // "PERCENT" | "AMOUNT"
+  overheadRate      Float    @default(10.0) // ค่าดำเนินการและผลกำไร (% หรือ บาท ขึ้นกับ overheadType)
+  overheadAmount    Float    @default(0.0)  // ค่าดำเนินการและผลกำไร บาท (คำนวณภายในเว็บ ไม่แสดงใน PDF)
   attnName          String?  // เรียน
   contactPerson     String?  // CONTACT
   contactPhone      String?  // โทรศัพท์

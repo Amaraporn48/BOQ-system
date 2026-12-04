@@ -270,6 +270,7 @@ function NewDocumentForm() {
   const [notes, setNotes] = useState('ระยะเวลาในการดำเนินงาน 30 วัน');
 
   // Pricing & VAT & Overhead
+  const [overheadType, setOverheadType] = useState<'PERCENT' | 'AMOUNT'>('PERCENT');
   const [overheadRate, setOverheadRate] = useState(10.0);
   const [vatRate, setVatRate] = useState(7.0);
   const [isVatIncluded, setIsVatIncluded] = useState(false);
@@ -708,6 +709,7 @@ function NewDocumentForm() {
     isVatIncluded,
     discountType,
     discountValue,
+    overheadType,
     overheadRate,
   });
 
@@ -778,9 +780,12 @@ function NewDocumentForm() {
     clientSignedDate,
     notes,
     paymentTerms,
+    overheadType,
     overheadRate,
     overheadAmount: totals.overheadAmount,
+    discountAmount: totals.discountAmount,
     vatRate,
+    isVatIncluded,
     subtotal: totals.subtotal,
     totalBeforeVat: totals.totalBeforeVat,
     vatAmount: totals.vatAmount,
@@ -855,6 +860,7 @@ function NewDocumentForm() {
         paymentTerms: creationMode === 'attachment' ? null : paymentTerms,
         executionDuration: creationMode === 'attachment' ? null : executionDuration,
         warrantyDuration: creationMode === 'attachment' ? null : warrantyDuration,
+        overheadType: creationMode === 'attachment' ? 'PERCENT' : overheadType,
         overheadRate: creationMode === 'attachment' ? 0 : overheadRate,
         vatRate: creationMode === 'attachment' ? 0 : vatRate,
         isVatIncluded,
@@ -1106,6 +1112,8 @@ function NewDocumentForm() {
                 <ExcelBoqGrid rows={excelRows} onChange={handleExcelRowsChange} embedded />
                 <SheetTotalsBlock
                   totals={totals}
+                  overheadType={overheadType}
+                  onOverheadTypeChange={setOverheadType}
                   overheadRate={overheadRate}
                   onOverheadRateChange={setOverheadRate}
                   vatRate={vatRate}

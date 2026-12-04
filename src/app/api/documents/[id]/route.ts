@@ -122,6 +122,7 @@ export async function PUT(
       paymentTerms,
       executionDuration,
       warrantyDuration,
+      overheadType,
       overheadRate,
       vatRate,
       isVatIncluded,
@@ -160,7 +161,7 @@ export async function PUT(
     // ONLY when the request sends new items (categories), new pricing, or an attachment grand total.
     // Anything not sent stays exactly as stored.
     const hasItems = Array.isArray(categories);
-    const hasPricing = [overheadRate, vatRate, isVatIncluded, discountType, discountValue].some(
+    const hasPricing = [overheadType, overheadRate, vatRate, isVatIncluded, discountType, discountValue].some(
       (v) => v !== undefined
     );
     const hasGrandTotal = body.grandTotal !== undefined && body.grandTotal !== null;
@@ -183,6 +184,7 @@ export async function PUT(
       isVatIncluded: isVatIncluded !== undefined ? Boolean(isVatIncluded) : targetRev?.isVatIncluded ?? false,
       discountType: (discountType !== undefined ? discountType : targetRev?.discountType) === 'AMOUNT' ? 'AMOUNT' : 'PERCENT',
       discountValue: discountValue !== undefined ? Number(discountValue) || 0 : targetRev?.discountValue ?? 0,
+      overheadType: (overheadType !== undefined ? overheadType : targetRev?.overheadType) === 'AMOUNT' ? 'AMOUNT' : 'PERCENT',
       overheadRate: overheadRate !== undefined ? Number(overheadRate) || 0 : targetRev?.overheadRate ?? 10.0,
     } as const;
 

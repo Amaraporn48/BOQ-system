@@ -14,7 +14,8 @@ export interface DocumentTotalsInput {
   isVatIncluded?: boolean; // true = tax inclusive, false = tax exclusive
   discountType?: 'PERCENT' | 'AMOUNT';
   discountValue?: number;
-  overheadRate?: number; // % เช่น 10% ค่าดำเนินการและผลกำไร
+  overheadType?: 'PERCENT' | 'AMOUNT'; // "PERCENT" | "AMOUNT"
+  overheadRate?: number; // % เช่น 10% หรือจำนวนเงินบาทถ้า overheadType === 'AMOUNT'
 }
 
 export interface DocumentTotalsResult {
@@ -23,11 +24,13 @@ export interface DocumentTotalsResult {
   subtotal: number; // ค่าใช้จ่ายทั้งหมด
   discountAmount: number;
   afterDiscount: number;
+  overheadType: 'PERCENT' | 'AMOUNT';
   overheadRate: number;
-  overheadAmount: number; // ค่าดำเนินการและผลกำไร
-  totalBeforeVat: number; // ราคารวมทั้งหมด
+  overheadAmount: number; // ค่าดำเนินการและผลกำไร (เฉพาะคำนวณภายในเว็บ ไม่บวกเข้า PDF)
+  internalTotalWithOverhead: number; // ยอดอ้างอิงในเว็บ (หลังหักส่วนลด + ค่าดำเนินการฯ)
+  totalBeforeVat: number; // ราคารวมทั้งหมด (ในใบเสนอราคา / PDF)
   vatAmount: number; // ภาษีมูลค่าเพิ่ม 7%
-  grandTotal: number; // รวมยอดเงินทั้งหมด
+  grandTotal: number; // รวมยอดเงินทั้งหมด (ในใบเสนอราคา / PDF)
   thaiBahtText: string;
 }
 
@@ -91,11 +94,17 @@ export function calculateDocumentTotals(input: DocumentTotalsInput): DocumentTot
 
   const afterDiscount = round2(Math.max(0, subtotal - discountAmount));
 
-  // Overhead & Profit (ค่าดำเนินการและผลกำไร)
-  const overheadAmount = round2((afterDiscount * Math.max(0, overheadRate)) / 100);
+  // Overhead & Profit (ค่าดำเนินการและผลกำไร — internal-only reference formula, not added to customer PDF totals)
+  const overheadType: 'PERCENT' | 'AMOUNT' = input.overheadType === 'AMOUNT' ? 'AMOUNT' : 'PERCENT';
+  const overheadAmount =
+    overheadType === 'AMOUNT'
+      ? round2(Math.max(0, overheadRate))
+      : round2((afterDiscount * Math.max(0, overheadRate)) / 100);
 
-  // Price with Overhead before VAT
-  const baseForTax = round2(afterDiscount + overheadAmount);
+  const internalTotalWithOverhead = round2(afterDiscount + overheadAmount);
+
+  // Customer-facing quotation base for VAT (table items minus discount only)
+  const baseForTax = afterDiscount;
 
   let totalBeforeVat = 0;
   let vatAmount = 0;
@@ -123,8 +132,10 @@ export function calculateDocumentTotals(input: DocumentTotalsInput): DocumentTot
     subtotal,
     discountAmount,
     afterDiscount,
+    overheadType,
     overheadRate,
     overheadAmount,
+    internalTotalWithOverhead,
     totalBeforeVat,
     vatAmount,
     grandTotal,

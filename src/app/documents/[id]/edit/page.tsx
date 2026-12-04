@@ -162,6 +162,7 @@ export default function EditDocumentPage() {
   const [contactPhone, setContactPhone] = useState('');
   const [sitePhotos, setSitePhotos] = useState<string[]>([]);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [overheadType, setOverheadType] = useState<'PERCENT' | 'AMOUNT'>('PERCENT');
   const [overheadRate, setOverheadRate] = useState(10.0);
 
   // File Attachment State (PDF, Excel, Scan, etc.)
@@ -358,6 +359,7 @@ export default function EditDocumentPage() {
           if (rev.attachmentUrl) setAttachmentUrl(rev.attachmentUrl);
           if (rev.attachmentName) setAttachmentName(rev.attachmentName);
           if (rev.attachmentSize) setAttachmentSize(rev.attachmentSize);
+          if (rev.overheadType) setOverheadType(rev.overheadType === 'AMOUNT' ? 'AMOUNT' : 'PERCENT');
           if (rev.overheadRate !== undefined) setOverheadRate(rev.overheadRate);
 
           setDocumentDate(new Date(rev.documentDate).toISOString().slice(0, 10));
@@ -752,6 +754,7 @@ export default function EditDocumentPage() {
     isVatIncluded,
     discountType,
     discountValue,
+    overheadType,
     overheadRate,
   });
 
@@ -821,9 +824,12 @@ export default function EditDocumentPage() {
     clientSignedDate,
     notes,
     paymentTerms,
+    overheadType,
     overheadRate,
     overheadAmount: totals.overheadAmount,
+    discountAmount: totals.discountAmount,
     vatRate,
+    isVatIncluded,
     subtotal: totals.subtotal,
     totalBeforeVat: totals.totalBeforeVat,
     vatAmount: totals.vatAmount,
@@ -837,7 +843,13 @@ export default function EditDocumentPage() {
     })),
   };
 
-  // Auto-Revision Save Handler: creates the next Revision and sets chosen status
+  const isDraftEdit = ['DRAFT', 'IN_PROGRESS'].includes(document?.status || '');
+  const currentRevCode = document?.latestRevisionCode || 'Rev.00';
+  const targetRevCode = isDraftEdit ? currentRevCode : nextRevCode;
+
+  // Save Handler:
+  // - If document is still in Draft / In Progress, update current revision IN-PLACE (no Rev bump!)
+  // - Once document has been sent for approval or approved, create the next Revision cleanly.
   const handleSaveAction = async (targetStatus: 'IN_PROGRESS' | 'PENDING_REVIEW' | 'APPROVED' = 'PENDING_REVIEW') => {
     if (!title.trim()) {
       alert('กรุณากรอกชื่องาน');
@@ -860,8 +872,83 @@ export default function EditDocumentPage() {
     setSaving(true);
 
     try {
-      // 1. Create the next revision FIRST. The revision being replaced is a frozen snapshot and
-      //    must never be written to; the header update below targets the new revision only.
+      const statusSuccessLabel =
+        targetStatus === 'APPROVED'
+          ? 'อนุมัติเรียบร้อย'
+          : targetStatus === 'PENDING_REVIEW'
+            ? 'ส่งเข้าแท็บรออนุมัติ'
+            : 'บันทึกร่างเรียบร้อย';
+
+      if (isDraftEdit) {
+        // Still a draft: save in-place on the current revision (do NOT create a new Revision yet)
+        const currentRevId = document.revisions?.[0]?.id;
+        const putRes = await fetch(`/api/documents/${id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            revisionId: currentRevId,
+            documentNumber: documentNumber.trim() || undefined,
+            title: title.trim(),
+            status: targetStatus,
+            projectId: isProjectJob ? (selectedProjectId || null) : null,
+            customerId: selectedCustomerId || null,
+            locationId: selectedLocationId || null,
+            customerName: customerName.trim() || null,
+            customerAddress: customerAddress.trim() || null,
+            customerTaxId: customerTaxId.trim() || null,
+            workingLocation: workingLocation.trim() || null,
+            attnName: attnName.trim() || null,
+            contactPerson: contactPerson.trim() || null,
+            contactPhone: contactPhone.trim() || null,
+            documentDate,
+            expiryDate: expiryDate || null,
+            preparedBy,
+            preparedSignatureUrl,
+            preparedDate: preparedDate || null,
+            checkedBy,
+            checkedSignatureUrl,
+            checkedDate: checkedDate || null,
+            approvedBy,
+            approvedSignatureUrl,
+            approvedDate: approvedDate || null,
+            clientSignerName,
+            clientSignatureUrl,
+            clientSignedDate: clientSignedDate || null,
+            notes,
+            paymentTerms: creationMode === 'attachment' ? null : paymentTerms,
+            executionDuration: creationMode === 'attachment' ? null : executionDuration,
+            warrantyDuration: creationMode === 'attachment' ? null : warrantyDuration,
+            overheadType: creationMode === 'attachment' ? 'PERCENT' : overheadType,
+            overheadRate: creationMode === 'attachment' ? 0 : overheadRate,
+            vatRate: creationMode === 'attachment' ? 0 : vatRate,
+            isVatIncluded,
+            discountType,
+            discountValue,
+            categories: creationMode === 'attachment' ? [] : categories,
+            attachmentUrl: attachmentUrl.trim() || null,
+            attachmentName: attachmentName.trim() || null,
+            attachmentSize: attachmentSize || null,
+            grandTotal: creationMode === 'attachment' ? (Number(attachmentGrandTotal) || 0) : undefined,
+            sitePhotoUrl: serializeSitePhotos(sitePhotos),
+          }),
+        });
+
+        const putData = await putRes.json().catch(() => null);
+        if (!putRes.ok || !putData?.success) {
+          if (putRes.status === 409 && putData?.message) {
+            setConflictError(putData.message);
+          } else {
+            alert(putData?.error || 'เกิดข้อผิดพลาดในการบันทึกร่างเอกสาร');
+          }
+          return;
+        }
+
+        alert(`บันทึกเอกสาร (${currentRevCode}) เรียบร้อยแล้ว (${statusSuccessLabel})`);
+        router.push(`/documents`);
+        return;
+      }
+
+      // Already submitted/approved: create the next Revision FIRST so the old snapshot stays frozen.
       const revPayload = {
         revisionReason: revisionReason.trim() || `ปรับปรุงข้อมูล (${nextRevCode})`,
         status: targetStatus,
@@ -884,6 +971,7 @@ export default function EditDocumentPage() {
         paymentTerms: creationMode === 'attachment' ? null : paymentTerms,
         executionDuration: creationMode === 'attachment' ? null : executionDuration,
         warrantyDuration: creationMode === 'attachment' ? null : warrantyDuration,
+        overheadType: creationMode === 'attachment' ? 'PERCENT' : overheadType,
         overheadRate: creationMode === 'attachment' ? 0 : overheadRate,
         vatRate: creationMode === 'attachment' ? 0 : vatRate,
         isVatIncluded,
@@ -941,7 +1029,7 @@ export default function EditDocumentPage() {
         );
         router.push(`/documents/${id}`);
       } else {
-        alert(`บันทึก ${nextRevCode} เรียบร้อยแล้ว (${targetStatus === 'APPROVED' ? 'อนุมัติเรียบร้อย' : 'ส่งเข้าแท็บรออนุมัติ'})`);
+        alert(`บันทึก ${nextRevCode} เรียบร้อยแล้ว (${statusSuccessLabel})`);
         router.push(`/documents`);
       }
     } catch {
@@ -1016,8 +1104,16 @@ export default function EditDocumentPage() {
   return (
     <div className="flex-1 flex flex-col pb-24">
       <Header
-        title={`แก้ไขเอกสาร: ${document.documentNumber} (ระบบจะรันเป็น ${nextRevCode} อัตโนมัติ)`}
-        subtitle={`แก้ไขข้อมูลจาก ${document.latestRevisionCode || 'Rev.00'} และบันทึกเป็น ${nextRevCode} ให้อัตโนมัติ`}
+        title={
+          isDraftEdit
+            ? `แก้ไขร่างเอกสาร: ${document.documentNumber} (${currentRevCode})`
+            : `แก้ไขเอกสาร: ${document.documentNumber} (ระบบจะรันเป็น ${nextRevCode} อัตโนมัติ)`
+        }
+        subtitle={
+          isDraftEdit
+            ? `กำลังทำต่อจากฉบับร่าง (${currentRevCode}) — ระบบจะเซฟทับร่างเดิมและยังไม่รัน Revision ใหม่จนกว่าจะส่งรออนุมัติ/อนุมัติแล้ว`
+            : `แก้ไขข้อมูลจาก ${currentRevCode} และบันทึกเป็น ${nextRevCode} ให้อัตโนมัติ`
+        }
         actions={
           <div className="flex items-center gap-2">
             <button
@@ -1037,7 +1133,7 @@ export default function EditDocumentPage() {
               title="บันทึกร่าง กำลังจัดทำ ราคายังไม่เสร็จ"
             >
               <span>💾</span>
-              {saving ? 'กำลังบันทึก...' : `บันทึกร่าง (${nextRevCode})`}
+              {saving ? 'กำลังบันทึก...' : isDraftEdit ? 'บันทึกร่าง' : `บันทึกร่าง (${targetRevCode})`}
             </button>
             <button
               onClick={() => handleSaveAction('PENDING_REVIEW')}
@@ -1046,7 +1142,7 @@ export default function EditDocumentPage() {
               title="ส่งรออนุมัติ (พร้อมตรวจ)"
             >
               <span>📨</span>
-              {saving ? 'กำลังบันทึก...' : `ส่งรออนุมัติ (${nextRevCode})`}
+              {saving ? 'กำลังบันทึก...' : `ส่งรออนุมัติ (${targetRevCode})`}
             </button>
             <button
               onClick={() => handleSaveAction('APPROVED')}
@@ -1055,36 +1151,47 @@ export default function EditDocumentPage() {
               title="อนุมัติทันที"
             >
               <Save className="w-4 h-4" />
-              {saving ? 'กำลังบันทึก...' : `อนุมัติทันที (${nextRevCode})`}
+              {saving ? 'กำลังบันทึก...' : `อนุมัติทันที (${targetRevCode})`}
             </button>
           </div>
         }
       />
 
       <div className="p-6 max-w-7xl mx-auto w-full space-y-6">
-        {/* Auto Revision Alert & Note Input */}
-        <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 p-4 rounded-xl shadow-xs space-y-2">
-          <div className="flex items-center gap-2">
-            <span className="px-2.5 py-1 rounded-md bg-blue-600 text-white font-mono text-xs font-bold shadow-2xs">
-              {nextRevCode} (อัตโนมัติ)
+        {/* Draft vs Auto-Revision Notice Banner */}
+        {isDraftEdit ? (
+          <div className="bg-slate-50 border border-slate-200 px-4 py-3 rounded-xl shadow-xs flex flex-wrap items-center gap-2">
+            <span className="px-2.5 py-1 rounded-md bg-slate-700 text-white font-mono text-xs font-bold">
+              {currentRevCode} (ฉบับร่าง)
             </span>
-            <span className="text-xs font-bold text-slate-800">
-              การกดแก้ไขและบันทึกครั้งนี้ ระบบจะรันเป็น {nextRevCode} ต่อจาก {document.latestRevisionCode || 'Rev.00'} ให้อัตโนมัติ
+            <span className="text-xs text-slate-700">
+              เอกสารนี้ยังอยู่ในสถานะ <strong>กำลังจัดทำ</strong> — การกดบันทึกจะอัปเดตลงใน <strong>{currentRevCode}</strong> เดิม ยังไม่รัน Revision ใหม่จนกว่าจะส่งรออนุมัติหรืออนุมัติแล้ว
             </span>
           </div>
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              หมายเหตุการแก้ไข ({nextRevCode}) <span className="text-slate-400 font-normal">(จะแสดงในใบเสนอราคา PDF)</span>
-            </label>
-            <input
-              type="text"
-              value={revisionReason}
-              onChange={(e) => setRevisionReason(e.target.value)}
-              placeholder="เช่น ปรับลดราคาตามตกลงกับลูกค้า, แก้ไขปริมาณงานตามหน้างานจริง"
-              className="w-full border border-blue-200 bg-white rounded-lg px-3 py-2 text-xs md:text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"
-            />
+        ) : (
+          <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 p-4 rounded-xl shadow-xs space-y-2">
+            <div className="flex items-center gap-2">
+              <span className="px-2.5 py-1 rounded-md bg-blue-600 text-white font-mono text-xs font-bold shadow-2xs">
+                {nextRevCode} (อัตโนมัติ)
+              </span>
+              <span className="text-xs font-bold text-slate-800">
+                การกดแก้ไขและบันทึกครั้งนี้ ระบบจะรันเป็น {nextRevCode} ต่อจาก {currentRevCode} ให้อัตโนมัติ
+              </span>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                หมายเหตุการแก้ไข ({nextRevCode}) <span className="text-slate-400 font-normal">(บันทึกในประวัติ Revision)</span>
+              </label>
+              <input
+                type="text"
+                value={revisionReason}
+                onChange={(e) => setRevisionReason(e.target.value)}
+                placeholder="เช่น ปรับลดราคาตามตกลงกับลูกค้า, แก้ไขปริมาณงานตามหน้างานจริง"
+                className="w-full border border-blue-200 bg-white rounded-lg px-3 py-2 text-xs md:text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"
+              />
+            </div>
           </div>
-        </div>
+        )}
         {/* Conflict Error Notification */}
         {conflictError && (
           <div className="p-4 bg-rose-50 border-2 border-rose-400 rounded-xl text-rose-900 text-xs shadow-md flex items-start gap-3">
@@ -1114,7 +1221,7 @@ export default function EditDocumentPage() {
             <div className="flex items-stretch">
               <span className="inline-flex items-center gap-1.5 px-3 text-xs font-bold text-blue-800 border-r border-slate-300 font-mono">
                 <span className="w-2 h-2 rounded-full bg-blue-500"></span>
-                {nextRevCode}
+                {targetRevCode}
               </span>
               {creationMode === 'table' && (
                 <>
@@ -1218,6 +1325,8 @@ export default function EditDocumentPage() {
                 <ExcelBoqGrid rows={excelRows} onChange={handleExcelRowsChange} embedded />
                 <SheetTotalsBlock
                   totals={totals}
+                  overheadType={overheadType}
+                  onOverheadTypeChange={setOverheadType}
                   overheadRate={overheadRate}
                   onOverheadRateChange={setOverheadRate}
                   vatRate={vatRate}
@@ -1954,10 +2063,12 @@ export default function EditDocumentPage() {
             <div>
               <h4 className="font-bold text-sm text-slate-800 flex items-center gap-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-blue-600 inline-block" />
-                เลือกปลายทางของการบันทึก ({nextRevCode})
+                เลือกปลายทางของการบันทึก ({targetRevCode})
               </h4>
               <p className="text-xs text-slate-500 mt-0.5">
-                สามารถส่งเข้ากระบวนการรออนุมัติ (ไปแท็บรอ Approve) หรือบันทึกเก็บเป็นเอกสารที่อนุมัติแล้วทันที
+                {isDraftEdit
+                  ? `ยังเป็นฉบับร่าง — จะอัปเดตลงใน ${currentRevCode} เดิม (ไม่รัน Rev ใหม่)`
+                  : 'สามารถส่งเข้ากระบวนการรออนุมัติ (ไปแท็บรอ Approve) หรือบันทึกเก็บเป็นเอกสารที่อนุมัติแล้วทันที'}
               </p>
             </div>
             {attachmentUrl && (
@@ -1982,7 +2093,7 @@ export default function EditDocumentPage() {
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs md:text-sm font-bold border border-slate-300 shadow-sm disabled:opacity-50 transition cursor-pointer"
             >
               <span>💾</span>
-              {saving ? 'กำลังบันทึก...' : `บันทึกร่าง (${nextRevCode})`}
+              {saving ? 'กำลังบันทึก...' : isDraftEdit ? 'บันทึกร่าง' : `บันทึกร่าง (${targetRevCode})`}
             </button>
 
             <button
@@ -1992,7 +2103,7 @@ export default function EditDocumentPage() {
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs md:text-sm font-bold shadow-md disabled:opacity-50 transition cursor-pointer"
             >
               <span>📨</span>
-              {saving ? 'กำลังบันทึก...' : `บันทึกส่งรออนุมัติ (${nextRevCode})`}
+              {saving ? 'กำลังบันทึก...' : `บันทึกส่งรออนุมัติ (${targetRevCode})`}
             </button>
 
             <button
@@ -2002,7 +2113,7 @@ export default function EditDocumentPage() {
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs md:text-sm font-bold shadow-md disabled:opacity-50 transition cursor-pointer"
             >
               <Save className="w-4 h-4" />
-              {saving ? 'กำลังบันทึก...' : `บันทึกและอนุมัติทันที (${nextRevCode})`}
+              {saving ? 'กำลังบันทึก...' : `บันทึกและอนุมัติทันที (${targetRevCode})`}
             </button>
           </div>
         </div>
