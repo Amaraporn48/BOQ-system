@@ -8,5 +8,14 @@ export async function GET() {
   if (!user) {
     return NextResponse.json({ user: null }, { status: 401 });
   }
-  return NextResponse.json({ user });
+  return NextResponse.json({
+    user: {
+      id: user.userId,
+      userId: user.userId,
+      username: user.username,
+      name: user.name,
+      role: user.role,
+      email: user.email,
+    },
+  });
 }

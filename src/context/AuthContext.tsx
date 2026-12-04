@@ -38,7 +38,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const res = await fetch('/api/auth/me');
       if (res.ok) {
         const data = await res.json();
-        setUser(data.user);
+        if (data.user) {
+          setUser({
+            ...data.user,
+            id: data.user.id || data.user.userId,
+          });
+        } else {
+          setUser(null);
+        }
       } else {
         setUser(null);
       }
