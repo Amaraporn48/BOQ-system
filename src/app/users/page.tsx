@@ -70,7 +70,6 @@ export default function UsersPage() {
           username: username.trim(),
           password: password.trim(),
           name: name.trim(),
-          email: email.trim(),
           role,
         }),
       });
@@ -80,7 +79,6 @@ export default function UsersPage() {
         setUsername('');
         setPassword('');
         setName('');
-        setEmail('');
         loadUsers();
       } else {
         alert(data.error || 'เกิดข้อผิดพลาดในการสร้างผู้ใช้งาน');
@@ -124,7 +122,6 @@ export default function UsersPage() {
           id: editId,
           name: editName.trim(),
           username: editUsername.trim(),
-          email: editEmail.trim(),
           ...(user?.role === 'admin' ? { role: editRole } : {}),
           ...(editPassword.trim() ? { password: editPassword.trim() } : {}),
           ...(editId === user?.id && editPassword.trim() ? { currentPassword: editCurrentPassword.trim() } : {}),
@@ -191,7 +188,6 @@ export default function UsersPage() {
               <tr className="bg-slate-50 text-slate-700 font-semibold border-b border-slate-200">
                 <th className="p-3">ชื่อ-นามสกุล</th>
                 <th className="p-3">ชื่อผู้ใช้งาน (Username)</th>
-                <th className="p-3">อีเมล</th>
                 <th className="p-3 text-center">สิทธิ์ (Role)</th>
                 <th className="p-3 text-center">เอกสารที่สร้าง</th>
                 <th className="p-3 text-center">สถานะ</th>
@@ -201,7 +197,7 @@ export default function UsersPage() {
             <tbody className="divide-y divide-slate-100">
               {fetching ? (
                 <tr>
-                  <td colSpan={7} className="p-8 text-center text-slate-400">
+                  <td colSpan={6} className="p-8 text-center text-slate-400">
                     กำลังโหลดข้อมูลผู้ใช้...
                   </td>
                 </tr>
@@ -210,7 +206,6 @@ export default function UsersPage() {
                   <tr key={u.id} className="hover:bg-slate-50 transition">
                     <td className="p-3 font-bold text-slate-800">{u.name}</td>
                     <td className="p-3 font-mono text-slate-600">@{u.username}</td>
-                    <td className="p-3 text-slate-500">{u.email || '-'}</td>
                     <td className="p-3 text-center">
                       <span
                         className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${
@@ -333,17 +328,6 @@ export default function UsersPage() {
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">อีเมล (ไม่บังคับ)</label>
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="ไม่บังคับกรอก (เช่น name@technical-water.com)"
-                  className="w-full border border-slate-300 rounded p-2"
-                />
-              </div>
-
-              <div>
                 <label className="block font-semibold text-slate-700 mb-1">บทบาท (Role)</label>
                 <select
                   value={role}
@@ -453,17 +437,6 @@ export default function UsersPage() {
                     />
                   </div>
                 )}
-              </div>
-
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">อีเมล (ไม่บังคับ)</label>
-                <input
-                  type="email"
-                  value={editEmail}
-                  onChange={(e) => setEditEmail(e.target.value)}
-                  placeholder="ไม่บังคับกรอก (เช่น name@technical-water.com)"
-                  className="w-full border border-slate-300 rounded p-2 focus:ring-1 focus:ring-blue-500 focus:outline-none"
-                />
               </div>
 
               <div>
