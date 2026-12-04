@@ -419,28 +419,16 @@ export default function QuotationPaper({
 
                   {/* Vertical-line spacer extending cleanly to bottom of A4 */}
                   <tr style={{ height: `${pageSlice.spacerHeightMm}mm` }}>
-                    <td className="border-x border-black"></td>
-                    <td className="border-r border-black"></td>
-                    <td className="border-r border-black"></td>
-                    <td className="border-r border-black"></td>
-                    <td className="border-r border-black"></td>
-                    <td className="border-r border-black"></td>
-                    <td className="border-r border-black"></td>
-                    <td className="border-r border-black"></td>
-                    <td className="border-r border-black"></td>
+                    <td className={`border-x border-black ${!pageSlice.isLastPage ? 'border-b' : ''}`}></td>
+                    <td className={`border-r border-black ${!pageSlice.isLastPage ? 'border-b' : ''}`}></td>
+                    <td className={`border-r border-black ${!pageSlice.isLastPage ? 'border-b' : ''}`}></td>
+                    <td className={`border-r border-black ${!pageSlice.isLastPage ? 'border-b' : ''}`}></td>
+                    <td className={`border-r border-black ${!pageSlice.isLastPage ? 'border-b' : ''}`}></td>
+                    <td className={`border-r border-black ${!pageSlice.isLastPage ? 'border-b' : ''}`}></td>
+                    <td className={`border-r border-black ${!pageSlice.isLastPage ? 'border-b' : ''}`}></td>
+                    <td className={`border-r border-black ${!pageSlice.isLastPage ? 'border-b' : ''}`}></td>
+                    <td className={`border-r border-black ${!pageSlice.isLastPage ? 'border-b' : ''}`}></td>
                   </tr>
-
-                  {/* Continuation page footer bar (pages before the last BOQ page) */}
-                  {!pageSlice.isLastPage && (
-                    <tr className="border-t border-b border-black bg-slate-50">
-                      <td
-                        colSpan={9}
-                        className="border-x border-black px-2.5 py-1.5 text-right text-[9.5px] font-semibold text-slate-700 italic"
-                      >
-                        ต่อหน้าถัดไป (หน้า {pageNumber + 1} / {totalPages}) →
-                      </td>
-                    </tr>
-                  )}
 
                   {/* Final BOQ page: Subtotal + Customer Totals (NO overhead row) */}
                   {pageSlice.isLastPage && (
