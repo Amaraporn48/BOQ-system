@@ -83,16 +83,15 @@ export default function QuotationPaper({
 
   const paymentLines = (activeRev?.paymentTerms || '').split('\n').filter(Boolean).length;
   const extraPaymentLines = Math.max(0, paymentLines - 2);
-  const hasDiscountRow = discountAmount > 0;
 
   // Paginate BOQ rows cleanly across A4 pages
   const boqPages = paginateBoqRows(flatRows, {
     extraPaymentLines,
-    hasDiscountRow,
+    hasDiscountRow: false,
   });
 
   const totalPages = boqPages.length + photoPages.length;
-  const summaryRowSpan = hasDiscountRow ? 5 : 4;
+  const summaryRowSpan = 4;
 
   const renderHeaderAndInfo = (pageNumber: number) => (
     <>
@@ -517,20 +516,6 @@ export default function QuotationPaper({
                           {subtotal.toLocaleString('th-TH', { minimumFractionDigits: 2 })}
                         </td>
                       </tr>
-
-                      {hasDiscountRow && (
-                        <tr>
-                          <td
-                            colSpan={4}
-                            className="border-r border-b border-black p-1 pl-2 text-left font-semibold text-[9.5px] sm:text-[10px]"
-                          >
-                            ส่วนลด
-                          </td>
-                          <td className="border-r border-b border-black p-1 text-right font-mono font-semibold text-[9.5px] sm:text-[10px]">
-                            -{discountAmount.toLocaleString('th-TH', { minimumFractionDigits: 2 })}
-                          </td>
-                        </tr>
-                      )}
 
                       <tr>
                         <td
