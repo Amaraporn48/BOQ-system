@@ -411,6 +411,21 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
         updatedRow.description = '';
       }
     }
+    // When user clears the item number on a heading row, auto-fill JOB & 1 so it acts like a priced item row.
+    // When user types a number back onto an unpriced row with default JOB / 1, restore it to a clean heading row.
+    if (key === 'itemCode' && updatedRow.rowType === 'category') {
+      const codeTrim = String(sanitizedValue || '').trim();
+      const hasPrices = parseNum(updatedRow.materialPrice) > 0 || parseNum(updatedRow.laborPrice) > 0;
+      if (!codeTrim) {
+        if (!updatedRow.unit.trim()) updatedRow.unit = 'JOB';
+        if (!updatedRow.quantity.trim()) updatedRow.quantity = '1';
+      } else if (!hasPrices) {
+        if (updatedRow.unit.trim() === 'JOB' && updatedRow.quantity.trim() === '1') {
+          updatedRow.unit = '';
+          updatedRow.quantity = '';
+        }
+      }
+    }
     next[rowIndex] = updatedRow;
     onChange(next);
   };
@@ -1161,7 +1176,7 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
                       onChange={(e) => updateRowField(rIdx, 'unit', e.target.value)}
                       onKeyDown={(e) => handleKeyDown(e, rIdx, 2)}
                       onPaste={(e) => handleCellPaste(e, rIdx, 2)}
-                      placeholder={isCat ? '' : 'JOB'}
+                      placeholder={isCat && comp.itemNo.trim() ? '' : 'JOB'}
                       className="w-full h-full px-1.5 py-1.5 text-center bg-transparent outline-none text-xs"
                     />
                   </td>
@@ -1218,7 +1233,7 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
                       }
                       onKeyDown={(e) => handleKeyDown(e, rIdx, 4)}
                       onPaste={(e) => handleCellPaste(e, rIdx, 4)}
-                      placeholder={isCat ? '' : '-'}
+                      placeholder={isCat && comp.itemNo.trim() ? '' : '-'}
                       className="w-full h-full px-1.5 py-1.5 text-right font-mono bg-transparent outline-none text-xs"
                     />
                   </td>
@@ -1275,7 +1290,7 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
                       }
                       onKeyDown={(e) => handleKeyDown(e, rIdx, 6)}
                       onPaste={(e) => handleCellPaste(e, rIdx, 6)}
-                      placeholder={isCat ? '' : '-'}
+                      placeholder={isCat && comp.itemNo.trim() ? '' : '-'}
                       className="w-full h-full px-1.5 py-1.5 text-right font-mono bg-transparent outline-none text-xs"
                     />
                   </td>
