@@ -413,7 +413,7 @@ export default function EditDocumentPage() {
               itemCode: it.itemCode,
               description: it.description,
               specification: it.specification || '',
-              unit: it.unit || 'JOB',
+              unit: it.unit || '',
               quantity: it.quantity,
               materialPrice: it.materialPrice || 0,
               materialAmount: it.materialAmount !== undefined ? it.materialAmount : ((it.quantity || 1) * (it.materialPrice || 0)),

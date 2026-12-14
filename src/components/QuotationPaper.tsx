@@ -314,7 +314,7 @@ export default function QuotationPaper({
             )}
           </td>
           <td className="border-r border-black p-1 text-center font-medium">{row.unit}</td>
-          <td className="border-r border-black p-1 text-center font-mono">{row.quantity}</td>
+          <td className="border-r border-black p-1 text-center font-mono">{row.quantity > 0 ? row.quantity : ''}</td>
           <td className="border-r border-black p-1 text-right font-mono">
             {row.materialPrice > 0 ? row.materialPrice.toLocaleString('th-TH') : '-'}
           </td>
@@ -383,7 +383,7 @@ export default function QuotationPaper({
           )}
         </td>
         <td className="border-r border-black p-1 text-center font-medium">{row.unit}</td>
-        <td className="border-r border-black p-1 text-center font-mono">{row.quantity}</td>
+        <td className="border-r border-black p-1 text-center font-mono">{row.quantity > 0 ? row.quantity : ''}</td>
         <td className="border-r border-black p-1 text-right font-mono">
           {row.materialPrice > 0 ? row.materialPrice.toLocaleString('th-TH') : '-'}
         </td>

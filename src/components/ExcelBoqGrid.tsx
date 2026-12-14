@@ -1176,7 +1176,7 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
                       onChange={(e) => updateRowField(rIdx, 'unit', e.target.value)}
                       onKeyDown={(e) => handleKeyDown(e, rIdx, 2)}
                       onPaste={(e) => handleCellPaste(e, rIdx, 2)}
-                      placeholder={isCat && comp.itemNo.trim() ? '' : 'JOB'}
+                      placeholder=""
                       className="w-full h-full px-1.5 py-1.5 text-center bg-transparent outline-none text-xs"
                     />
                   </td>

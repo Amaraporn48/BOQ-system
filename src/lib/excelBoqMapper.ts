@@ -48,7 +48,7 @@ function buildBoqItem(
   itemNo: number,
   description: string,
   row: ExcelBoqRow,
-  defaultQty = 1,
+  defaultQty = 0,
   itemCode?: string
 ): MappedBoqItem {
   const q = row.quantity.trim() !== '' ? parseNum(row.quantity) : defaultQty;
@@ -64,7 +64,7 @@ function buildBoqItem(
     itemCode: itemCode !== undefined ? itemCode : (row.itemCode ?? '').trim(),
     description,
     specification: '',
-    unit: row.unit.trim() || 'JOB',
+    unit: row.unit.trim(),
     quantity: q,
     materialPrice: m,
     materialAmount: mAmt,
@@ -153,13 +153,13 @@ export function excelRowsToCategories(rows: ExcelBoqRow[]): MappedCategory[] {
       return {
         itemCode: catCode,
         name: catName,
-        items: [buildBoqItem(1, catName, g.catRow, 1, catCode)],
+        items: [buildBoqItem(1, catName, g.catRow, 0, catCode)],
       };
     }
 
     const items: MappedBoqItem[] = [];
     if (g.catRow && hasCatValues) {
-      items.push(buildBoqItem(1, catName, g.catRow, 1, catCode));
+      items.push(buildBoqItem(1, catName, g.catRow, 0, catCode));
     }
 
     g.subItems.forEach((sub) => {
@@ -167,7 +167,7 @@ export function excelRowsToCategories(rows: ExcelBoqRow[]): MappedCategory[] {
       const formattedDesc = subCode
         ? stripSubItemDash(sub.description) || sub.description.trim()
         : formatSubItemWithDash(sub.description) || sub.description.trim();
-      items.push(buildBoqItem(items.length + 1, formattedDesc, sub, 1, subCode));
+      items.push(buildBoqItem(items.length + 1, formattedDesc, sub, 0, subCode));
     });
 
     return {
@@ -260,8 +260,8 @@ export function categoriesToExcelRows(
           rowType: 'item',
           itemCode: subCode,
           description: subCode ? stripSubItemDash(fullDesc) || fullDesc : formatSubItemWithDash(fullDesc) || '- ',
-          unit: it.unit || 'JOB',
-          quantity: it.quantity ? String(it.quantity) : '1',
+          unit: it.unit || '',
+          quantity: it.quantity ? String(it.quantity) : '',
           materialPrice: it.materialPrice ? String(it.materialPrice) : '',
           laborPrice: it.laborPrice ? String(it.laborPrice) : '',
         });
