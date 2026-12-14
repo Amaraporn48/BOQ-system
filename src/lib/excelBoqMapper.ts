@@ -134,7 +134,22 @@ export function excelRowsToCategories(rows: ExcelBoqRow[]): MappedCategory[] {
       : 'รายการงานและอุปกรณ์';
     const catCode = g.catRow ? (g.catRow.itemCode ?? '').trim() : '';
 
+    const hasCatValues = Boolean(
+      g.catRow &&
+        (parseNum(g.catRow.materialPrice) > 0 ||
+          parseNum(g.catRow.laborPrice) > 0 ||
+          g.catRow.unit.trim() !== '' ||
+          g.catRow.quantity.trim() !== '')
+    );
+
     if (g.subItems.length === 0 && g.catRow) {
+      if (!hasCatValues) {
+        return {
+          itemCode: catCode,
+          name: catName,
+          items: [],
+        };
+      }
       return {
         itemCode: catCode,
         name: catName,
@@ -143,10 +158,7 @@ export function excelRowsToCategories(rows: ExcelBoqRow[]): MappedCategory[] {
     }
 
     const items: MappedBoqItem[] = [];
-    if (
-      g.catRow &&
-      (parseNum(g.catRow.materialPrice) > 0 || parseNum(g.catRow.laborPrice) > 0)
-    ) {
+    if (g.catRow && hasCatValues) {
       items.push(buildBoqItem(1, catName, g.catRow, 1, catCode));
     }
 

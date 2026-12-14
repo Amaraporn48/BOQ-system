@@ -120,30 +120,83 @@ export function flattenBoqCategories(categories: any[]): {
       return;
     }
 
-    // Category heading row
-    const headingText = formatDescriptionTitle(cat.name || '');
-    const isLongTitle = (cat.name || '').length > 45;
-    rows.push({
-      key: `cat-${cat.id || cIdx}`,
-      type: 'category',
-      itemCode: catItemCode,
-      description: headingText,
-      specification: '',
-      isLongTitle,
-      isSelfSub: false,
-      hasSubCode: false,
-      unit: '',
-      quantity: 0,
-      materialPrice: 0,
-      materialAmount: 0,
-      laborPrice: 0,
-      laborAmount: 0,
-      rowTotal: 0,
-      heightMm: estimateRowHeightMm(headingText, '', isLongTitle),
-    });
+    const firstIsSelfHeader =
+      items.length > 0 &&
+      !firstHasDistinctSubCode &&
+      Boolean(cat.name?.trim()) &&
+      (items[0].description?.trim() === cat.name?.trim() ||
+        formatDescriptionTitle(items[0].description) === formatDescriptionTitle(cat.name));
+
+    let subItemsToRender = items;
+
+    if (firstIsSelfHeader) {
+      // Category row itself has Unit/Qty/Price — render it ONCE as a priced bold row (no duplicate heading row)
+      const it = items[0];
+      const q = Number(it.quantity) || 0;
+      const mPrice = Number(it.materialPrice) || 0;
+      const lPrice = Number(it.laborPrice) || 0;
+      const mAmt =
+        it.materialAmount !== undefined && it.materialAmount !== null
+          ? Number(it.materialAmount)
+          : q * mPrice;
+      const lAmt =
+        it.laborAmount !== undefined && it.laborAmount !== null
+          ? Number(it.laborAmount)
+          : q * lPrice;
+      const rowTotal = mAmt + lAmt > 0 ? mAmt + lAmt : Number(it.amount) || 0;
+
+      totalMaterial += mAmt;
+      totalLabour += lAmt;
+      itemsSubtotal += rowTotal;
+
+      const displayDesc = formatDescriptionTitle(cat.name || it.description);
+      const spec = (it.specification || '').trim();
+
+      rows.push({
+        key: `cat-priced-${cat.id || cIdx}`,
+        type: 'single',
+        itemCode: catItemCode,
+        description: displayDesc,
+        specification: spec,
+        isLongTitle: false,
+        isSelfSub: false,
+        hasSubCode: false,
+        unit: it.unit || 'JOB',
+        quantity: q || 1,
+        materialPrice: mPrice,
+        materialAmount: mAmt,
+        laborPrice: lPrice,
+        laborAmount: lAmt,
+        rowTotal,
+        heightMm: estimateRowHeightMm(displayDesc, spec, false),
+      });
+      subItemsToRender = items.slice(1);
+    } else {
+      // Category heading row (title only, no prices)
+      const headingText = formatDescriptionTitle(cat.name || '');
+      const isLongTitle = (cat.name || '').length > 45;
+      rows.push({
+        key: `cat-${cat.id || cIdx}`,
+        type: 'category',
+        itemCode: catItemCode,
+        description: headingText,
+        specification: '',
+        isLongTitle,
+        isSelfSub: false,
+        hasSubCode: false,
+        unit: '',
+        quantity: 0,
+        materialPrice: 0,
+        materialAmount: 0,
+        laborPrice: 0,
+        laborAmount: 0,
+        rowTotal: 0,
+        heightMm: estimateRowHeightMm(headingText, '', isLongTitle),
+      });
+    }
 
     // Sub-item rows
-    items.forEach((it: any, iIdx: number) => {
+    subItemsToRender.forEach((it: any, iIdx: number) => {
       const q = Number(it.quantity) || 0;
       const mPrice = Number(it.materialPrice) || 0;
       const lPrice = Number(it.laborPrice) || 0;
