@@ -1024,6 +1024,13 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
             {rows.map((row, rIdx) => {
               const comp = computedRows[rIdx];
               const isCat = row.rowType === 'category';
+              const hasMetrics = Boolean(
+                row.unit.trim() ||
+                  row.quantity.trim() ||
+                  comp.mp > 0 ||
+                  comp.lp > 0 ||
+                  comp.total > 0
+              );
               const isRowActive = selectionBounds
                 ? rIdx >= selectionBounds.minRow && rIdx <= selectionBounds.maxRow
                 : activeCell.row === rIdx;
@@ -1233,7 +1240,7 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
                       }
                       onKeyDown={(e) => handleKeyDown(e, rIdx, 4)}
                       onPaste={(e) => handleCellPaste(e, rIdx, 4)}
-                      placeholder={isCat && comp.itemNo.trim() ? '' : '-'}
+                      placeholder={hasMetrics ? '-' : ''}
                       className="w-full h-full px-1.5 py-1.5 text-right font-mono bg-transparent outline-none text-xs"
                     />
                   </td>
@@ -1253,7 +1260,7 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
                       }}
                       type="text"
                       readOnly
-                      value={comp.mAmt > 0 ? formatMoney(comp.mAmt) : isCat && !row.quantity ? '' : '-'}
+                      value={comp.mAmt > 0 ? formatMoney(comp.mAmt) : hasMetrics ? '-' : ''}
                       onFocus={() => handleCellFocus(rIdx, 5)}
                       onKeyDown={(e) => handleKeyDown(e, rIdx, 5)}
                       className="w-full h-full px-1.5 py-1.5 text-right font-mono text-slate-700 bg-transparent outline-none cursor-cell text-xs select-none"
@@ -1290,7 +1297,7 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
                       }
                       onKeyDown={(e) => handleKeyDown(e, rIdx, 6)}
                       onPaste={(e) => handleCellPaste(e, rIdx, 6)}
-                      placeholder={isCat && comp.itemNo.trim() ? '' : '-'}
+                      placeholder={hasMetrics ? '-' : ''}
                       className="w-full h-full px-1.5 py-1.5 text-right font-mono bg-transparent outline-none text-xs"
                     />
                   </td>
@@ -1310,7 +1317,7 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
                       }}
                       type="text"
                       readOnly
-                      value={comp.lAmt > 0 ? formatMoney(comp.lAmt) : isCat && !row.quantity ? '' : '-'}
+                      value={comp.lAmt > 0 ? formatMoney(comp.lAmt) : hasMetrics ? '-' : ''}
                       onFocus={() => handleCellFocus(rIdx, 7)}
                       onKeyDown={(e) => handleKeyDown(e, rIdx, 7)}
                       className="w-full h-full px-1.5 py-1.5 text-right font-mono text-slate-700 bg-transparent outline-none cursor-cell text-xs select-none"
@@ -1330,7 +1337,7 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
                       }}
                       type="text"
                       readOnly
-                      value={comp.total > 0 ? formatMoney(comp.total) : isCat && !row.quantity ? '' : '-'}
+                      value={comp.total > 0 ? formatMoney(comp.total) : hasMetrics ? '-' : ''}
                       onFocus={() => handleCellFocus(rIdx, 8)}
                       onKeyDown={(e) => handleKeyDown(e, rIdx, 8)}
                       className="w-full h-full px-2 py-1.5 text-right font-mono font-bold text-slate-900 bg-transparent outline-none cursor-cell text-xs select-none"

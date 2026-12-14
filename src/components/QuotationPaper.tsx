@@ -299,6 +299,17 @@ export default function QuotationPaper({
   );
 
   const renderBoqRow = (row: PrintableBoqRow) => {
+    const hasMetrics = Boolean(
+      row.unit ||
+        row.quantity > 0 ||
+        row.materialPrice > 0 ||
+        row.materialAmount > 0 ||
+        row.laborPrice > 0 ||
+        row.laborAmount > 0 ||
+        row.rowTotal > 0
+    );
+    const fmtPriceCell = (n: number) => (n > 0 ? n.toLocaleString('th-TH') : hasMetrics ? '-' : '');
+
     if (row.type === 'single') {
       return (
         <tr key={row.key} className="align-top">
@@ -316,19 +327,19 @@ export default function QuotationPaper({
           <td className="border-r border-black p-1 text-center font-medium">{row.unit}</td>
           <td className="border-r border-black p-1 text-center font-mono">{row.quantity > 0 ? row.quantity : ''}</td>
           <td className="border-r border-black p-1 text-right font-mono">
-            {row.materialPrice > 0 ? row.materialPrice.toLocaleString('th-TH') : '-'}
+            {fmtPriceCell(row.materialPrice)}
           </td>
           <td className="border-r border-black p-1 text-right font-mono">
-            {row.materialAmount > 0 ? row.materialAmount.toLocaleString('th-TH') : '-'}
+            {fmtPriceCell(row.materialAmount)}
           </td>
           <td className="border-r border-black p-1 text-right font-mono">
-            {row.laborPrice > 0 ? row.laborPrice.toLocaleString('th-TH') : '-'}
+            {fmtPriceCell(row.laborPrice)}
           </td>
           <td className="border-r border-black p-1 text-right font-mono">
-            {row.laborAmount > 0 ? row.laborAmount.toLocaleString('th-TH') : '-'}
+            {fmtPriceCell(row.laborAmount)}
           </td>
           <td className="border-r border-black p-1 text-right font-mono font-semibold">
-            {row.rowTotal > 0 ? row.rowTotal.toLocaleString('th-TH') : '-'}
+            {fmtPriceCell(row.rowTotal)}
           </td>
         </tr>
       );
@@ -385,19 +396,19 @@ export default function QuotationPaper({
         <td className="border-r border-black p-1 text-center font-medium">{row.unit}</td>
         <td className="border-r border-black p-1 text-center font-mono">{row.quantity > 0 ? row.quantity : ''}</td>
         <td className="border-r border-black p-1 text-right font-mono">
-          {row.materialPrice > 0 ? row.materialPrice.toLocaleString('th-TH') : '-'}
+          {fmtPriceCell(row.materialPrice)}
         </td>
         <td className="border-r border-black p-1 text-right font-mono">
-          {row.materialAmount > 0 ? row.materialAmount.toLocaleString('th-TH') : '-'}
+          {fmtPriceCell(row.materialAmount)}
         </td>
         <td className="border-r border-black p-1 text-right font-mono">
-          {row.laborPrice > 0 ? row.laborPrice.toLocaleString('th-TH') : '-'}
+          {fmtPriceCell(row.laborPrice)}
         </td>
         <td className="border-r border-black p-1 text-right font-mono">
-          {row.laborAmount > 0 ? row.laborAmount.toLocaleString('th-TH') : '-'}
+          {fmtPriceCell(row.laborAmount)}
         </td>
         <td className="border-r border-black p-1 text-right font-mono font-semibold">
-          {row.rowTotal > 0 ? row.rowTotal.toLocaleString('th-TH') : '-'}
+          {fmtPriceCell(row.rowTotal)}
         </td>
       </tr>
     );
