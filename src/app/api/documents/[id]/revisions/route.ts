@@ -337,6 +337,7 @@ export async function POST(
         });
       }
 
+      const nextStatus = status || 'PENDING_REVIEW';
       // Update parent document pointer & increment version
       await tx.document.update({
         where: { id },
@@ -345,7 +346,14 @@ export async function POST(
           latestRevisionCode: nextRevCode,
           version: { increment: 1 },
           updatedById: currentUser.userId,
-          status: status || 'PENDING_REVIEW',
+          status: nextStatus,
+          ...(nextStatus !== 'RETURNED'
+            ? {
+                returnReason: null,
+                returnedByName: null,
+                returnedAt: null,
+              }
+            : {}),
         },
       });
 

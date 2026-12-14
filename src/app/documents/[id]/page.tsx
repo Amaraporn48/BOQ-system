@@ -31,6 +31,8 @@ import {
   ExternalLink,
   FileDown,
   Plus,
+  X,
+  RotateCcw,
 } from 'lucide-react';
 
 export default function DocumentDetailPage() {
@@ -47,6 +49,8 @@ export default function DocumentDetailPage() {
 
   // Status Change Dropdown
   const [statusUpdating, setStatusUpdating] = useState(false);
+  const [showReturnModal, setShowReturnModal] = useState(false);
+  const [returnReasonInput, setReturnReasonInput] = useState('');
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [uploadingAttachment, setUploadingAttachment] = useState(false);
   const [showSystemDetails, setShowSystemDetails] = useState(false);
@@ -405,7 +409,13 @@ export default function DocumentDetailPage() {
       });
       const data = await res.json();
       if (res.ok && data.success) {
-        setDocument((prev: any) => ({ ...prev, status: newStatus, version: prev.version + 1 }));
+        const clearsReturn = ['PENDING_REVIEW', 'APPROVED', 'SENT', 'ACCEPTED'].includes(newStatus);
+        setDocument((prev: any) => ({
+          ...prev,
+          status: newStatus,
+          version: prev.version + 1,
+          ...(clearsReturn ? { returnReason: null, returnedByName: null, returnedAt: null } : {}),
+        }));
       } else if (res.status === 409) {
         alert(data.message || 'ข้อมูลขัดแย้งกับผู้ใช้อื่น กรุณารีเฟรช');
         fetchDocument();
@@ -437,13 +447,61 @@ export default function DocumentDetailPage() {
       });
       const data = await res.json();
       if (res.ok && data.success) {
-        setDocument((prev: any) => ({ ...prev, status: 'APPROVED', version: prev.version + 1 }));
+        setDocument((prev: any) => ({
+          ...prev,
+          status: 'APPROVED',
+          version: prev.version + 1,
+          returnReason: null,
+          returnedByName: null,
+          returnedAt: null,
+        }));
         alert(`อนุมัติเอกสาร ${document.documentNumber} เรียบร้อยแล้ว`);
       } else if (res.status === 409) {
         alert(data.message || 'ข้อมูลขัดแย้งกับผู้ใช้อื่น กรุณารีเฟรช');
         fetchDocument();
       } else {
         alert(data.error || 'ไม่สามารถอนุมัติเอกสารได้');
+      }
+    } catch {
+      alert('เกิดข้อผิดพลาดในการเชื่อมต่อ');
+    } finally {
+      setStatusUpdating(false);
+    }
+  };
+
+  const handleReturnDocument = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    if (!document) return;
+    setStatusUpdating(true);
+    try {
+      const cleanedReason = returnReasonInput.trim() || null;
+      const res = await fetch(`/api/documents/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          status: 'RETURNED',
+          returnReason: cleanedReason,
+          expectedVersion: document.version,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setDocument((prev: any) => ({
+          ...prev,
+          status: 'RETURNED',
+          returnReason: cleanedReason,
+          returnedByName: user?.name || prev.returnedByName,
+          returnedAt: new Date().toISOString(),
+          version: prev.version + 1,
+        }));
+        setShowReturnModal(false);
+        setReturnReasonInput('');
+      } else if (res.status === 409) {
+        alert(data.message || 'ข้อมูลขัดแย้งกับผู้ใช้อื่น กรุณารีเฟรช');
+        setShowReturnModal(false);
+        fetchDocument();
+      } else {
+        alert(data.error || 'ไม่สามารถส่งกลับแก้ไขได้');
       }
     } catch {
       alert('เกิดข้อผิดพลาดในการเชื่อมต่อ');
@@ -491,7 +549,7 @@ export default function DocumentDetailPage() {
         actions={
           <div className="flex items-center gap-2 flex-wrap">
             {/* Status Workflow Action Buttons */}
-            {(document.status === 'IN_PROGRESS' || document.status === 'DRAFT') && (
+            {(document.status === 'IN_PROGRESS' || document.status === 'DRAFT' || document.status === 'RETURNED') && (
               <>
                 <button
                   type="button"
@@ -521,12 +579,15 @@ export default function DocumentDetailPage() {
                 <button
                   type="button"
                   disabled={statusUpdating}
-                  onClick={() => handleStatusChange('IN_PROGRESS')}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold border border-slate-300 shadow-xs transition disabled:opacity-50"
+                  onClick={() => {
+                    setReturnReasonInput('');
+                    setShowReturnModal(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold border border-rose-300 shadow-xs transition disabled:opacity-50"
                   title="ส่งกลับไปให้ผู้จัดทำแก้ไขเพิ่มเติม"
                 >
-                  <span>↩️</span>
-                  <span>ส่งกลับไปแก้ไข</span>
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>ส่งกลับแก้ไข</span>
                 </button>
                 <button
                   type="button"
@@ -550,12 +611,15 @@ export default function DocumentDetailPage() {
                 <button
                   type="button"
                   disabled={statusUpdating}
-                  onClick={() => handleStatusChange('IN_PROGRESS')}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-medium border border-slate-300 transition disabled:opacity-50"
-                  title="ย้อนสถานะกลับเป็นกำลังจัดทำ"
+                  onClick={() => {
+                    setReturnReasonInput('');
+                    setShowReturnModal(true);
+                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold border border-rose-200 transition disabled:opacity-50"
+                  title="ส่งเอกสารกลับไปแก้ไข"
                 >
-                  <span>↩️</span>
-                  <span>ย้อนกลับไปแก้ไข</span>
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>ส่งกลับแก้ไข</span>
                 </button>
               </>
             )}
@@ -606,6 +670,45 @@ export default function DocumentDetailPage() {
       />
 
       <div className="p-6 max-w-7xl mx-auto w-full space-y-6">
+        {/* Returned for Revision Alert Banner */}
+        {document.status === 'RETURNED' && (
+          <div className="no-print bg-rose-50 border border-rose-200 rounded-xl p-4 shadow-xs flex flex-wrap items-start justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <div className="w-8 h-8 rounded-lg bg-rose-100 text-rose-600 flex items-center justify-center shrink-0 mt-0.5">
+                <RotateCcw className="w-4 h-4" />
+              </div>
+              <div className="space-y-1 text-xs">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-bold text-rose-800 text-sm">เอกสารถูกส่งกลับแก้ไข</span>
+                  {document.returnedByName && (
+                    <span className="text-rose-600">
+                      โดย <strong>{document.returnedByName}</strong>
+                      {document.returnedAt && (
+                        <> • {new Date(document.returnedAt).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' })}</>
+                      )}
+                    </span>
+                  )}
+                </div>
+                {document.returnReason ? (
+                  <div className="bg-white/90 border border-rose-200 rounded-lg px-3 py-2 text-slate-800 whitespace-pre-line">
+                    <span className="font-semibold text-rose-700">หมายเหตุ: </span>
+                    {document.returnReason}
+                  </div>
+                ) : (
+                  <p className="text-rose-700/80">กรุณาตรวจสอบและแก้ไขรายละเอียด จากนั้นกด &quot;ส่งรออนุมัติ&quot; อีกครั้ง</p>
+                )}
+              </div>
+            </div>
+            <Link
+              href={`/documents/${id}/edit`}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold shadow-xs shrink-0 transition"
+            >
+              <Edit3 className="w-3.5 h-3.5" />
+              เข้าไปแก้ไขเอกสาร
+            </Link>
+          </div>
+        )}
+
         {/* Revision Switcher & Quick Navigation Bar */}
         <div className="bg-white p-3.5 sm:p-4 rounded-xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-3">
@@ -1105,6 +1208,64 @@ export default function DocumentDetailPage() {
           </div>
         )}
       </div>
+
+      {/* Return for Revision Modal */}
+      {showReturnModal && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-6 border border-slate-200 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div className="flex items-center gap-2 text-rose-700 font-bold text-sm">
+                <RotateCcw className="w-4 h-4" />
+                <span>ส่งกลับแก้ไขเอกสาร</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowReturnModal(false)}
+                className="p-1 rounded text-slate-400 hover:text-slate-600 transition"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleReturnDocument} className="space-y-4 text-xs">
+              <p className="text-slate-600">
+                ยืนยันส่งเอกสาร <strong className="text-slate-900">{document.documentNumber}</strong> กลับไปให้แก้ไข (สถานะจะเปลี่ยนเป็น <span className="inline-block px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 font-semibold">ส่งกลับแก้ไข</span>)
+              </p>
+
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">
+                  หมายเหตุ / สิ่งที่ต้องแก้ไข <span className="text-slate-400 font-normal">(ไม่บังคับ)</span>
+                </label>
+                <textarea
+                  rows={3}
+                  value={returnReasonInput}
+                  onChange={(e) => setReturnReasonInput(e.target.value)}
+                  placeholder="เช่น แก้ราคารายการที่ 2, ปรับส่วนลด หรือเว้นว่างไว้ได้เลย..."
+                  className="w-full border border-slate-300 rounded-lg p-2.5 text-xs focus:ring-2 focus:ring-rose-500 focus:border-rose-400 focus:outline-none"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setShowReturnModal(false)}
+                  className="px-3.5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold transition"
+                >
+                  ยกเลิก
+                </button>
+                <button
+                  type="submit"
+                  disabled={statusUpdating}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-semibold shadow-xs disabled:opacity-50 transition"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  {statusUpdating ? 'กำลังดำเนินการ...' : 'ยืนยันส่งกลับแก้ไข'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

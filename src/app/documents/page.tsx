@@ -328,7 +328,17 @@ function DocumentsPageContent() {
           })}
         </td>
         <td className="p-3 text-center whitespace-nowrap">
-          <StatusBadge status={doc.status} />
+          <div className="inline-flex flex-col items-center">
+            <StatusBadge status={doc.status} />
+            {doc.status === 'RETURNED' && doc.returnReason && (
+              <span
+                title={doc.returnReason}
+                className="text-[10px] text-rose-600 max-w-[155px] truncate mt-0.5"
+              >
+                {doc.returnReason}
+              </span>
+            )}
+          </div>
         </td>
         <td className="p-3 whitespace-nowrap text-center">
           <div className="flex items-center justify-center gap-1.5">
@@ -391,7 +401,7 @@ function DocumentsPageContent() {
   // Workflow Tab Filtering
   const filteredDocuments = documents.filter((doc) => {
     if (workflowTab === 'pending') {
-      return ['PENDING_REVIEW', 'DRAFT', 'IN_PROGRESS'].includes(doc.status);
+      return ['PENDING_REVIEW', 'DRAFT', 'IN_PROGRESS', 'RETURNED'].includes(doc.status);
     }
     if (workflowTab === 'approved') {
       return ['APPROVED', 'SENT', 'ACCEPTED'].includes(doc.status);
@@ -399,7 +409,7 @@ function DocumentsPageContent() {
     return true;
   });
 
-  const pendingCount = documents.filter((d) => ['PENDING_REVIEW', 'DRAFT', 'IN_PROGRESS'].includes(d.status)).length;
+  const pendingCount = documents.filter((d) => ['PENDING_REVIEW', 'DRAFT', 'IN_PROGRESS', 'RETURNED'].includes(d.status)).length;
   const approvedCount = documents.filter((d) => ['APPROVED', 'SENT', 'ACCEPTED'].includes(d.status)).length;
 
   const getGroupedData = () => {
@@ -576,6 +586,7 @@ function DocumentsPageContent() {
                 <option value="">ทุกสถานะ</option>
                 <option value="IN_PROGRESS">กำลังจัดทำ</option>
                 <option value="PENDING_REVIEW">รออนุมัติ</option>
+                <option value="RETURNED">ส่งกลับแก้ไข</option>
                 <option value="APPROVED">อนุมัติแล้ว</option>
               </select>
 

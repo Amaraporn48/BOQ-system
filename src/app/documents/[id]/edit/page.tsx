@@ -326,9 +326,11 @@ export default function EditDocumentPage() {
         const normalizedStatus =
           doc.status === 'PENDING_REVIEW'
             ? 'PENDING_REVIEW'
-            : ['APPROVED', 'SENT', 'ACCEPTED'].includes(doc.status)
-              ? 'APPROVED'
-              : 'IN_PROGRESS';
+            : doc.status === 'RETURNED'
+              ? 'RETURNED'
+              : ['APPROVED', 'SENT', 'ACCEPTED'].includes(doc.status)
+                ? 'APPROVED'
+                : 'IN_PROGRESS';
         setStatus(normalizedStatus);
         setSelectedProjectId(doc.projectId || '');
         setIsProjectJob(!!doc.projectId);
@@ -1158,6 +1160,31 @@ export default function EditDocumentPage() {
       />
 
       <div className="p-6 max-w-7xl mx-auto w-full space-y-6">
+        {/* Returned for Revision Alert Banner */}
+        {document.status === 'RETURNED' && (
+          <div className="bg-rose-50 border border-rose-200 rounded-xl p-4 shadow-xs space-y-1.5 text-xs">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 border border-rose-300 font-bold">
+                ส่งกลับแก้ไข
+              </span>
+              {document.returnedByName && (
+                <span className="text-rose-700">
+                  ส่งกลับโดย <strong>{document.returnedByName}</strong>
+                  {document.returnedAt && (
+                    <> • {new Date(document.returnedAt).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' })}</>
+                  )}
+                </span>
+              )}
+            </div>
+            {document.returnReason && (
+              <div className="bg-white/90 border border-rose-200 rounded-lg px-3 py-2 text-slate-800 whitespace-pre-line">
+                <span className="font-semibold text-rose-700">หมายเหตุสิ่งที่ต้องแก้: </span>
+                {document.returnReason}
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Draft vs Auto-Revision Notice Banner */}
         {isDraftEdit ? (
           <div className="bg-slate-50 border border-slate-200 px-4 py-3 rounded-xl shadow-xs flex flex-wrap items-center gap-2">
@@ -1521,6 +1548,7 @@ export default function EditDocumentPage() {
               >
                 <option value="IN_PROGRESS">กำลังจัดทำ</option>
                 <option value="PENDING_REVIEW">รออนุมัติ</option>
+                <option value="RETURNED">ส่งกลับแก้ไข</option>
                 <option value="APPROVED">อนุมัติแล้ว</option>
               </select>
             </div>

@@ -87,6 +87,7 @@ export async function PUT(
     const {
       expectedVersion,
       status,
+      returnReason,
       documentNumber,
       title,
       projectId,
@@ -290,6 +291,13 @@ export async function PUT(
       newDocNumber = documentNumber.trim();
     }
 
+    const nextStatus = status || existingDoc.status;
+    const isReturning = status === 'RETURNED';
+    const isClearingReturn =
+      status !== undefined && ['PENDING_REVIEW', 'APPROVED', 'SENT', 'ACCEPTED'].includes(status);
+    const cleanedReturnReason =
+      typeof returnReason === 'string' && returnReason.trim() ? returnReason.trim() : null;
+
     // Execute atomic update
     const updated = await prisma.$transaction(async (tx) => {
       // Update parent document
@@ -298,7 +306,20 @@ export async function PUT(
         data: {
           documentNumber: newDocNumber,
           title: title ? title.trim() : existingDoc.title,
-          status: status || existingDoc.status,
+          status: nextStatus,
+          ...(isReturning
+            ? {
+                returnReason: cleanedReturnReason,
+                returnedByName: currentUser.name,
+                returnedAt: new Date(),
+              }
+            : isClearingReturn
+              ? {
+                  returnReason: null,
+                  returnedByName: null,
+                  returnedAt: null,
+                }
+              : {}),
           projectId: projectId !== undefined ? projectId : existingDoc.projectId,
           customerId: customerId !== undefined ? customerId : existingDoc.customerId,
           locationId: locationId !== undefined ? locationId : existingDoc.locationId,
@@ -422,10 +443,14 @@ export async function PUT(
     await recordAuditLog({
       documentId: id,
       userId: currentUser.userId,
-      action: 'EDIT_DOCUMENT',
-      details: totals
-        ? `แก้ไขเอกสาร ${updated.documentNumber} (ยอดรวมสุทธิ ${totals.grandTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 })} บาท)`
-        : `แก้ไขเอกสาร ${updated.documentNumber} (ไม่เปลี่ยนรายการและยอดเงิน)`,
+      action: isReturning ? 'RETURN_DOCUMENT' : 'EDIT_DOCUMENT',
+      details: isReturning
+        ? cleanedReturnReason
+          ? `ส่งกลับแก้ไขเอกสาร ${updated.documentNumber} — หมายเหตุ: ${cleanedReturnReason}`
+          : `ส่งกลับแก้ไขเอกสาร ${updated.documentNumber}`
+        : totals
+          ? `แก้ไขเอกสาร ${updated.documentNumber} (ยอดรวมสุทธิ ${totals.grandTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 })} บาท)`
+          : `แก้ไขเอกสาร ${updated.documentNumber} (ไม่เปลี่ยนรายการและยอดเงิน)`,
     });
 
     return NextResponse.json({ success: true, document: updated });
