@@ -21,8 +21,8 @@ function DocumentPrintContent() {
 
   useEffect(() => {
     Promise.all([
-      fetch(`/api/documents/${id}`).then(async (r) => ({ status: r.status, data: await r.json() })),
-      fetch('/api/settings').then(async (r) => ({ status: r.status, data: await r.json() })),
+      fetch(`/api/documents/${id}`, { cache: 'no-store' }).then(async (r) => ({ status: r.status, data: await r.json() })),
+      fetch('/api/settings', { cache: 'no-store' }).then(async (r) => ({ status: r.status, data: await r.json() })),
     ])
       .then(([docRes, settsRes]) => {
         if (docRes.status === 401 || settsRes.status === 401) {

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
@@ -43,6 +43,7 @@ export default function DocumentDetailPage() {
   const [document, setDocument] = useState<any>(null);
   const [settings, setSettings] = useState<any>(null);
   const [selectedRevisionId, setSelectedRevisionId] = useState<string>('');
+  const latestRevIdRef = useRef<string>('');
   const [activeTab, setActiveTab] = useState<'boq' | 'attachment' | 'revisions' | 'audit'>('boq');
   const [fetching, setFetching] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
@@ -333,18 +334,25 @@ export default function DocumentDetailPage() {
     if (showLoading) setFetching(true);
     try {
       const [res, settsRes] = await Promise.all([
-        fetch(`/api/documents/${id}`),
-        fetch('/api/settings').catch(() => null),
+        fetch(`/api/documents/${id}`, { cache: 'no-store' }),
+        fetch('/api/settings', { cache: 'no-store' }).catch(() => null),
       ]);
       if (res.ok) {
         const data = await res.json();
+        const nextLatestRevId = data.document?.revisions?.[0]?.id || '';
+        const prevLatestRevId = latestRevIdRef.current;
+        latestRevIdRef.current = nextLatestRevId;
         setDocument(data.document);
-        // Preserve current selected revision if valid
+        // Advance to new latest revision if user was already viewing the latest revision;
+        // otherwise preserve their chosen historical revision if still valid.
         setSelectedRevisionId((prevId) => {
-          if (prevId && data.document?.revisions?.some((r: any) => r.id === prevId)) {
+          if (!prevId || prevId === prevLatestRevId) {
+            return nextLatestRevId;
+          }
+          if (data.document?.revisions?.some((r: any) => r.id === prevId)) {
             return prevId;
           }
-          return data.document?.revisions?.[0]?.id || '';
+          return nextLatestRevId;
         });
       } else {
         alert('ไม่พบเอกสารนี้');
@@ -365,6 +373,22 @@ export default function DocumentDetailPage() {
     if (!loading && !user) router.push('/login');
     if (user && id) fetchDocument(true);
   }, [user, loading, id]);
+
+  // Auto-refresh document silently when user switches back to this browser tab
+  useEffect(() => {
+    if (!user || !id) return;
+    const handleFocusRefresh = () => {
+      if (typeof window !== 'undefined' && window.document.visibilityState === 'visible') {
+        fetchDocument(false);
+      }
+    };
+    window.addEventListener('focus', handleFocusRefresh);
+    window.document.addEventListener('visibilitychange', handleFocusRefresh);
+    return () => {
+      window.removeEventListener('focus', handleFocusRefresh);
+      window.document.removeEventListener('visibilitychange', handleFocusRefresh);
+    };
+  }, [user, id]);
 
   useEffect(() => {
     if (document?.documentNumber) {

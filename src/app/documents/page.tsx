@@ -126,8 +126,8 @@ function DocumentsPageContent() {
     }
   }, [user]);
 
-  const fetchDocuments = async () => {
-    setFetching(true);
+  const fetchDocuments = async (showLoading = true) => {
+    if (showLoading) setFetching(true);
     try {
       const params = new URLSearchParams();
       if (query) params.set('q', query);
@@ -137,7 +137,7 @@ function DocumentsPageContent() {
       if (selectedYear) params.set('year', selectedYear);
       if (selectedLocation) params.set('location', selectedLocation);
 
-      const res = await fetch(`/api/documents?${params.toString()}`);
+      const res = await fetch(`/api/documents?${params.toString()}`, { cache: 'no-store' });
       if (res.ok) {
         const data = await res.json();
         setDocuments(data.documents || []);
@@ -145,14 +145,30 @@ function DocumentsPageContent() {
     } catch (err) {
       console.error(err);
     } finally {
-      setFetching(false);
+      if (showLoading) setFetching(false);
     }
   };
 
   useEffect(() => {
     if (user) {
-      fetchDocuments();
+      fetchDocuments(true);
     }
+  }, [user, query, docType, status, selectedCustomerId, selectedYear, selectedLocation]);
+
+  // Auto-refresh list silently when user returns to this tab
+  useEffect(() => {
+    if (!user) return;
+    const handleFocusRefresh = () => {
+      if (typeof window !== 'undefined' && window.document.visibilityState === 'visible') {
+        fetchDocuments(false);
+      }
+    };
+    window.addEventListener('focus', handleFocusRefresh);
+    window.document.addEventListener('visibilitychange', handleFocusRefresh);
+    return () => {
+      window.removeEventListener('focus', handleFocusRefresh);
+      window.document.removeEventListener('visibilitychange', handleFocusRefresh);
+    };
   }, [user, query, docType, status, selectedCustomerId, selectedYear, selectedLocation]);
 
   const handleDuplicate = async (docId: string, docNumber: string) => {

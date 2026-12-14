@@ -315,7 +315,7 @@ export default function EditDocumentPage() {
   const fetchDocument = async () => {
     setFetching(true);
     try {
-      const res = await fetch(`/api/documents/${id}`);
+      const res = await fetch(`/api/documents/${id}`, { cache: 'no-store' });
       if (res.ok) {
         const data = await res.json();
         const doc = data.document;

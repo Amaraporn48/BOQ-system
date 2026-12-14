@@ -5,6 +5,8 @@ import { calculateDocumentTotals, thaiBahtText } from '@/lib/calculations';
 import { recordAuditLog } from '@/lib/audit';
 import { parseOptionalDate } from '@/lib/dateUtils';
 
+export const dynamic = 'force-dynamic';
+
 export async function GET(
   request: Request,
   { params }: { params: { id: string } }

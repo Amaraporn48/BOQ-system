@@ -119,11 +119,11 @@ export default function DashboardPage() {
     }
   }, [user]);
 
-  const loadData = async () => {
-    setFetching(true);
+  const loadData = async (showLoading = true) => {
+    if (showLoading) setFetching(true);
     try {
       // Load stats
-      const statsRes = await fetch('/api/dashboard/stats');
+      const statsRes = await fetch('/api/dashboard/stats', { cache: 'no-store' });
       if (statsRes.ok) {
         const data = await statsRes.json();
         setStats(data.stats);
@@ -146,7 +146,7 @@ export default function DashboardPage() {
       params.set('sortBy', sortBy);
       params.set('sortDir', sortDir);
 
-      const docsRes = await fetch(`/api/documents?${params.toString()}`);
+      const docsRes = await fetch(`/api/documents?${params.toString()}`, { cache: 'no-store' });
       if (docsRes.ok) {
         const data = await docsRes.json();
         let list = data.documents || [];
@@ -155,7 +155,7 @@ export default function DashboardPage() {
 
       // If admin, load users list once for filtering
       if (user?.role === 'admin' && usersList.length === 0) {
-        fetch('/api/users')
+        fetch('/api/users', { cache: 'no-store' })
           .then((r) => r.json())
           .then((d) => setUsersList(d.users || []))
           .catch(() => {});
@@ -163,14 +163,30 @@ export default function DashboardPage() {
     } catch (err) {
       console.error(err);
     } finally {
-      setFetching(false);
+      if (showLoading) setFetching(false);
     }
   };
 
   useEffect(() => {
     if (user) {
-      loadData();
+      loadData(true);
     }
+  }, [user, searchQuery, activeTab, docTypeFilter, statusFilter, staffFilter, selectedYear, selectedLocation, jobTypeFilter, selectedProjectFilter, sortBy, sortDir]);
+
+  // Auto-refresh dashboard silently when user returns to this tab
+  useEffect(() => {
+    if (!user) return;
+    const handleFocusRefresh = () => {
+      if (typeof window !== 'undefined' && window.document.visibilityState === 'visible') {
+        loadData(false);
+      }
+    };
+    window.addEventListener('focus', handleFocusRefresh);
+    window.document.addEventListener('visibilitychange', handleFocusRefresh);
+    return () => {
+      window.removeEventListener('focus', handleFocusRefresh);
+      window.document.removeEventListener('visibilitychange', handleFocusRefresh);
+    };
   }, [user, searchQuery, activeTab, docTypeFilter, statusFilter, staffFilter, selectedYear, selectedLocation, jobTypeFilter, selectedProjectFilter, sortBy, sortDir]);
 
   // Add Year Handler
