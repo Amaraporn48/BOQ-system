@@ -181,7 +181,6 @@ function NewDocumentForm() {
   // Internal-only reference features (never printed on PDF)
   const [showInternalCol, setShowInternalCol] = useState(false);
   const [showRefPanel, setShowRefPanel] = useState(false);
-  const [internalNotes, setInternalNotes] = useState('');
   const [internalRefImages, setInternalRefImages] = useState<InternalReferenceImage[]>([]);
 
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -878,7 +877,7 @@ function NewDocumentForm() {
         discountType,
         discountValue,
         categories: creationMode === 'attachment' ? [] : categories,
-        internalNotes: internalNotes.trim() || null,
+        internalNotes: null,
         internalReferenceImages: serializeInternalReferences(internalRefImages),
       };
 
@@ -1199,10 +1198,8 @@ function NewDocumentForm() {
         {/* Internal-Only Reference Side Panel (never printed on PDF) */}
         {sheetView === 'edit' && showRefPanel && (
           <InternalReferencePanel
-            images={internalRefImages}
-            onImagesChange={setInternalRefImages}
-            notes={internalNotes}
-            onNotesChange={setInternalNotes}
+            items={internalRefImages}
+            onItemsChange={setInternalRefImages}
             onClose={() => setShowRefPanel(false)}
           />
         )}

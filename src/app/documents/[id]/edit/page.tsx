@@ -188,7 +188,6 @@ export default function EditDocumentPage() {
   // Internal-only reference features (never printed on PDF)
   const [showInternalCol, setShowInternalCol] = useState(false);
   const [showRefPanel, setShowRefPanel] = useState(false);
-  const [internalNotes, setInternalNotes] = useState('');
   const [internalRefImages, setInternalRefImages] = useState<InternalReferenceImage[]>([]);
 
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -443,14 +442,15 @@ export default function EditDocumentPage() {
           const mappedRows = categoriesToExcelRows(formattedCats);
           setExcelRows(mappedRows);
 
-          const loadedInternalNotes = doc.internalNotes || '';
-          const loadedRefImages = parseInternalReferences(doc.internalReferenceImages);
-          setInternalNotes(loadedInternalNotes);
-          setInternalRefImages(loadedRefImages);
+          const loadedRefItems = parseInternalReferences(
+            doc.internalReferenceImages,
+            doc.internalNotes
+          );
+          setInternalRefImages(loadedRefItems);
           if (mappedRows.some((r) => (r.notes || '').trim() !== '')) {
             setShowInternalCol(true);
           }
-          if (loadedInternalNotes.trim() || loadedRefImages.length > 0) {
+          if (loadedRefItems.length > 0) {
             setShowRefPanel(true);
           }
 
@@ -954,7 +954,7 @@ export default function EditDocumentPage() {
             discountType,
             discountValue,
             categories: creationMode === 'attachment' ? [] : categories,
-            internalNotes: internalNotes.trim() || null,
+            internalNotes: null,
             internalReferenceImages: serializeInternalReferences(internalRefImages),
             attachmentUrl: attachmentUrl.trim() || null,
             attachmentName: attachmentName.trim() || null,
@@ -1048,7 +1048,7 @@ export default function EditDocumentPage() {
           attnName: attnName.trim() || null,
           contactPerson: contactPerson.trim() || null,
           contactPhone: contactPhone.trim() || null,
-          internalNotes: internalNotes.trim() || null,
+          internalNotes: null,
           internalReferenceImages: serializeInternalReferences(internalRefImages),
         }),
       });
@@ -1457,10 +1457,8 @@ export default function EditDocumentPage() {
         {/* Internal-Only Reference Side Panel (never printed on PDF) */}
         {sheetView === 'edit' && showRefPanel && (
           <InternalReferencePanel
-            images={internalRefImages}
-            onImagesChange={setInternalRefImages}
-            notes={internalNotes}
-            onNotesChange={setInternalNotes}
+            items={internalRefImages}
+            onItemsChange={setInternalRefImages}
             onClose={() => setShowRefPanel(false)}
           />
         )}

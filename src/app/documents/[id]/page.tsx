@@ -66,7 +66,6 @@ export default function DocumentDetailPage() {
 
   // Internal-only reference panel (images + notes, never printed on PDF)
   const [showRefPanel, setShowRefPanel] = useState(false);
-  const [internalNotes, setInternalNotes] = useState('');
   const [internalRefImages, setInternalRefImages] = useState<InternalReferenceImage[]>([]);
   const [savingInternalRef, setSavingInternalRef] = useState(false);
   const [internalRefDirty, setInternalRefDirty] = useState(false);
@@ -360,13 +359,14 @@ export default function DocumentDetailPage() {
         latestRevIdRef.current = nextLatestRevId;
         setDocument(data.document);
         if (!internalRefDirty) {
-          const loadedNotes = data.document?.internalNotes || '';
-          const loadedImgs = parseInternalReferences(data.document?.internalReferenceImages);
-          setInternalNotes(loadedNotes);
-          setInternalRefImages(loadedImgs);
+          const loadedItems = parseInternalReferences(
+            data.document?.internalReferenceImages,
+            data.document?.internalNotes
+          );
+          setInternalRefImages(loadedItems);
           if (!initializedRefPanelRef.current) {
             initializedRefPanelRef.current = true;
-            if (loadedNotes.trim() || loadedImgs.length > 0) {
+            if (loadedItems.length > 0) {
               setShowRefPanel(true);
             }
           }
@@ -570,7 +570,7 @@ export default function DocumentDetailPage() {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          internalNotes: internalNotes.trim() || null,
+          internalNotes: null,
           internalReferenceImages: serializeInternalReferences(internalRefImages),
         }),
       });
@@ -885,9 +885,9 @@ export default function DocumentDetailPage() {
               <PanelRightOpen className="w-3.5 h-3.5" />
             )}
             <span>อ้างอิงภายใน</span>
-            {(internalRefImages.length > 0 || internalNotes.trim().length > 0) && (
+            {internalRefImages.length > 0 && (
               <span className={`px-1.5 rounded-full text-[10px] font-bold ${showRefPanel ? 'bg-white/20 text-white' : 'bg-blue-100 text-blue-700'}`}>
-                {internalRefImages.length > 0 ? internalRefImages.length : '•'}
+                {internalRefImages.length}
               </span>
             )}
           </button>
@@ -1103,14 +1103,9 @@ export default function DocumentDetailPage() {
                   {showRefPanel && (
                     <div className="w-full xl:w-[340px] shrink-0 space-y-4">
                       <InternalReferencePanel
-                        images={internalRefImages}
-                        onImagesChange={(next) => {
+                        items={internalRefImages}
+                        onItemsChange={(next) => {
                           setInternalRefImages(next);
-                          setInternalRefDirty(true);
-                        }}
-                        notes={internalNotes}
-                        onNotesChange={(next) => {
-                          setInternalNotes(next);
                           setInternalRefDirty(true);
                         }}
                         onClose={() => setShowRefPanel(false)}

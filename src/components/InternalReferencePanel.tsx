@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { InternalReferenceImage } from '@/lib/referenceUtils';
+import { InternalReferenceItem } from '@/lib/referenceUtils';
 import {
   StickyNote,
   ImagePlus,
@@ -12,13 +12,12 @@ import {
   GripVertical,
   ArrowUp,
   ArrowDown,
+  Plus,
 } from 'lucide-react';
 
 interface InternalReferencePanelProps {
-  images: InternalReferenceImage[];
-  onImagesChange: (next: InternalReferenceImage[]) => void;
-  notes: string;
-  onNotesChange: (next: string) => void;
+  items: InternalReferenceItem[];
+  onItemsChange: (next: InternalReferenceItem[]) => void;
   onClose?: () => void;
   readOnly?: boolean;
   /** Optional quick save button when used on the read/detail page */
@@ -28,10 +27,8 @@ interface InternalReferencePanelProps {
 }
 
 export function InternalReferencePanel({
-  images,
-  onImagesChange,
-  notes,
-  onNotesChange,
+  items,
+  onItemsChange,
   onClose,
   readOnly = false,
   onQuickSave,
@@ -39,20 +36,36 @@ export function InternalReferencePanel({
   hasUnsavedChanges = false,
 }: InternalReferencePanelProps) {
   const [uploading, setUploading] = useState(false);
-  const [zoomedImage, setZoomedImage] = useState<InternalReferenceImage | null>(null);
+  const [zoomedImage, setZoomedImage] = useState<InternalReferenceItem | null>(null);
   const [draggedIdx, setDraggedIdx] = useState<number | null>(null);
   const [dragOverIdx, setDragOverIdx] = useState<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const imagesRef = useRef(images);
-  imagesRef.current = images;
+  const itemsRef = useRef(items);
+  itemsRef.current = items;
 
-  const moveImage = (fromIdx: number, toIdx: number) => {
+  const moveItem = (fromIdx: number, toIdx: number) => {
     if (readOnly || fromIdx === toIdx) return;
-    if (fromIdx < 0 || toIdx < 0 || fromIdx >= images.length || toIdx >= images.length) return;
-    const next = [...images];
+    if (fromIdx < 0 || toIdx < 0 || fromIdx >= items.length || toIdx >= items.length) return;
+    const next = [...items];
     const [moved] = next.splice(fromIdx, 1);
     next.splice(toIdx, 0, moved);
-    onImagesChange(next);
+    onItemsChange(next);
+  };
+
+  const addNoteBlock = () => {
+    if (readOnly) return;
+    const now = new Date().toLocaleTimeString('th-TH', {
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+    const newNote: InternalReferenceItem = {
+      id: `note_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      type: 'note',
+      caption: 'บันทึกช่วยจำ',
+      content: '',
+      createdAt: `เพิ่มเมื่อ ${now}`,
+    };
+    onItemsChange([...items, newNote]);
   };
 
   const uploadImageFiles = async (files: File[], sourceLabel: string) => {
@@ -69,10 +82,9 @@ export function InternalReferencePanel({
 
     setUploading(true);
     try {
-      const uploaded: InternalReferenceImage[] = [];
+      const uploaded: InternalReferenceItem[] = [];
       for (const file of validFiles) {
         const formData = new FormData();
-        // Ensure clipboard-pasted images always have a valid extension
         const fileName =
           file.name && /\.[a-z0-9]+$/i.test(file.name)
             ? file.name
@@ -89,6 +101,7 @@ export function InternalReferencePanel({
           });
           uploaded.push({
             id: `ref_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            type: 'image',
             url: data.url,
             caption:
               file.name && file.name !== 'image.png'
@@ -102,7 +115,7 @@ export function InternalReferencePanel({
       }
 
       if (uploaded.length > 0) {
-        onImagesChange([...uploaded, ...imagesRef.current]);
+        onItemsChange([...itemsRef.current, ...uploaded]);
       }
     } catch {
       alert('เกิดข้อผิดพลาดในการอัปโหลดรูปภาพ');
@@ -115,12 +128,12 @@ export function InternalReferencePanel({
   useEffect(() => {
     if (readOnly) return;
     const handlePaste = (e: ClipboardEvent) => {
-      const items = e.clipboardData?.items;
-      if (!items) return;
+      const clipItems = e.clipboardData?.items;
+      if (!clipItems) return;
       const imageFiles: File[] = [];
-      for (let i = 0; i < items.length; i++) {
-        if (items[i].type.startsWith('image/')) {
-          const f = items[i].getAsFile();
+      for (let i = 0; i < clipItems.length; i++) {
+        if (clipItems[i].type.startsWith('image/')) {
+          const f = clipItems[i].getAsFile();
           if (f) imageFiles.push(f);
         }
       }
@@ -159,71 +172,91 @@ export function InternalReferencePanel({
           )}
         </div>
 
-        <div className="p-4 space-y-4">
-          {/* Upload / Cmd+V Dropzone */}
+        <div className="p-4 space-y-3.5">
+          {/* Add Controls: Paste/Upload Image + Add Note Box */}
           {!readOnly && (
-            <div
-              onDragOver={(e) => e.preventDefault()}
-              onDrop={(e) => {
-                e.preventDefault();
-                const files = Array.from(e.dataTransfer.files || []);
-                if (files.length > 0) uploadImageFiles(files, 'ลากวางไฟล์');
-              }}
-              onClick={() => !uploading && fileInputRef.current?.click()}
-              className="border border-dashed border-slate-300 hover:border-blue-400 hover:bg-blue-50/30 rounded-lg p-3.5 text-center cursor-pointer transition"
-            >
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                multiple
-                disabled={uploading}
-                className="hidden"
-                onChange={(e) => {
-                  const files = Array.from(e.target.files || []);
-                  if (files.length > 0) uploadImageFiles(files, 'อัปโหลด');
-                  e.target.value = '';
+            <div className="space-y-2">
+              <div
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  const files = Array.from(e.dataTransfer.files || []);
+                  if (files.length > 0) uploadImageFiles(files, 'ลากวางไฟล์');
                 }}
-              />
-              {uploading ? (
-                <div className="flex items-center justify-center gap-2 py-1 text-blue-600 text-xs font-semibold">
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  กำลังอัปโหลดรูปภาพ...
-                </div>
-              ) : (
-                <>
-                  <ImagePlus className="w-5 h-5 text-slate-400 mx-auto mb-1" />
-                  <div className="text-xs font-semibold text-slate-700">
-                    กด{' '}
-                    <kbd className="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-300 font-mono text-[10px]">
-                      Cmd+V
-                    </kbd>{' '}
-                    วางรูปแชท LINE ได้เลย
+                onClick={() => !uploading && fileInputRef.current?.click()}
+                className="border border-dashed border-slate-300 hover:border-blue-400 hover:bg-blue-50/30 rounded-lg p-3 text-center cursor-pointer transition"
+              >
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  disabled={uploading}
+                  className="hidden"
+                  onChange={(e) => {
+                    const files = Array.from(e.target.files || []);
+                    if (files.length > 0) uploadImageFiles(files, 'อัปโหลด');
+                    e.target.value = '';
+                  }}
+                />
+                {uploading ? (
+                  <div className="flex items-center justify-center gap-2 py-1 text-blue-600 text-xs font-semibold">
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    กำลังอัปโหลดรูปภาพ...
                   </div>
-                  <p className="text-[11px] text-slate-400 mt-0.5">
-                    หรือคลิกเลือกรูป / ลากไฟล์มาวาง (ไม่เกิน 4 MB)
-                  </p>
-                </>
-              )}
+                ) : (
+                  <>
+                    <ImagePlus className="w-4 h-4 text-slate-400 mx-auto mb-1" />
+                    <div className="text-xs font-semibold text-slate-700">
+                      กด{' '}
+                      <kbd className="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-300 font-mono text-[10px]">
+                        Cmd+V
+                      </kbd>{' '}
+                      วางรูปแชท LINE ได้เลย
+                    </div>
+                    <p className="text-[10.5px] text-slate-400 mt-0.5">
+                      หรือคลิกเลือกรูป / ลากไฟล์มาวาง (ไม่เกิน 4 MB)
+                    </p>
+                  </>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={addNoteBlock}
+                className="w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition"
+              >
+                <Plus className="w-3.5 h-3.5 text-slate-600" />
+                <span>เพิ่มกล่องบันทึก</span>
+              </button>
             </div>
           )}
 
-          {/* Reference Images List */}
-          {images.length > 0 ? (
-            <div className="space-y-2.5">
+          {/* Unified Reorderable List of Images & Note Boxes */}
+          {items.length > 0 ? (
+            <div className="space-y-2">
               <div className="flex items-center justify-between text-[11px] font-semibold text-slate-600">
-                <span>รูปอ้างอิง ({images.length})</span>
+                <span>รายการอ้างอิง ({items.length})</span>
                 <span className="text-[10px] font-normal text-slate-400">
-                  {!readOnly && images.length > 1 ? 'ลากสลับลำดับได้ • คลิกรูปเพื่อขยาย' : 'คลิกรูปเพื่อขยาย'}
+                  {!readOnly && items.length > 1
+                    ? 'ลากหรือกด ↑↓ จัดลำดับได้'
+                    : 'คลิกรูปเพื่อขยาย'}
                 </span>
               </div>
-              <div className="space-y-2.5 max-h-[380px] overflow-y-auto pr-0.5">
-                {images.map((img, idx) => (
+
+              <div className="space-y-2.5 max-h-[520px] overflow-y-auto pr-0.5">
+                {items.map((item, idx) => (
                   <div
-                    key={img.id}
-                    draggable={!readOnly && images.length > 1}
+                    key={item.id}
+                    draggable={!readOnly && items.length > 1}
                     onDragStart={(e) => {
                       if (readOnly) return;
+                      // Don't start drag when user is selecting text inside an input/textarea
+                      const tag = (e.target as HTMLElement)?.tagName;
+                      if (tag === 'INPUT' || tag === 'TEXTAREA') {
+                        e.preventDefault();
+                        return;
+                      }
                       setDraggedIdx(idx);
                       e.dataTransfer.effectAllowed = 'move';
                       e.dataTransfer.setData('text/plain', String(idx));
@@ -241,7 +274,7 @@ export function InternalReferencePanel({
                       if (readOnly || draggedIdx === null) return;
                       e.preventDefault();
                       e.stopPropagation();
-                      moveImage(draggedIdx, idx);
+                      moveItem(draggedIdx, idx);
                       setDraggedIdx(null);
                       setDragOverIdx(null);
                     }}
@@ -249,131 +282,212 @@ export function InternalReferencePanel({
                       setDraggedIdx(null);
                       setDragOverIdx(null);
                     }}
-                    className={`rounded-lg border overflow-hidden bg-slate-50 group transition ${
+                    className={`rounded-lg border overflow-hidden transition ${
                       dragOverIdx === idx && draggedIdx !== idx
                         ? 'border-blue-500 ring-2 ring-blue-300'
                         : 'border-slate-200'
-                    } ${draggedIdx === idx ? 'opacity-50' : ''}`}
+                    } ${draggedIdx === idx ? 'opacity-50' : ''} ${
+                      item.type === 'note' ? 'bg-white' : 'bg-slate-50 group'
+                    }`}
                   >
-                    <div
-                      onClick={() => setZoomedImage(img)}
-                      className="relative cursor-zoom-in bg-slate-100"
-                    >
-                      <img
-                        src={img.url}
-                        alt={img.caption || 'รูปอ้างอิงภายใน'}
-                        className="w-full max-h-48 object-contain"
-                      />
-                      {images.length > 1 && (
-                        <div className="absolute top-1.5 left-1.5 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-slate-900/70 text-white text-[10px] font-mono font-bold">
-                          {!readOnly && <GripVertical className="w-3 h-3 cursor-grab" />}
-                          <span>#{idx + 1}</span>
+                    {item.type === 'image' ? (
+                      <>
+                        <div
+                          onClick={() => setZoomedImage(item)}
+                          className="relative cursor-zoom-in bg-slate-100"
+                        >
+                          <img
+                            src={item.url}
+                            alt={item.caption || 'รูปอ้างอิงภายใน'}
+                            className="w-full max-h-48 object-contain"
+                          />
+                          {items.length > 1 && (
+                            <div className="absolute top-1.5 left-1.5 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-slate-900/70 text-white text-[10px] font-mono font-bold">
+                              {!readOnly && <GripVertical className="w-3 h-3 cursor-grab" />}
+                              <span>#{idx + 1}</span>
+                            </div>
+                          )}
+                          <div className="absolute top-1.5 right-1.5 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition">
+                            {!readOnly && items.length > 1 && (
+                              <>
+                                <button
+                                  type="button"
+                                  disabled={idx === 0}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    moveItem(idx, idx - 1);
+                                  }}
+                                  className="p-1 rounded bg-slate-900/75 hover:bg-slate-900 text-white disabled:opacity-35"
+                                  title="เลื่อนขึ้น"
+                                >
+                                  <ArrowUp className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={idx === items.length - 1}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    moveItem(idx, idx + 1);
+                                  }}
+                                  className="p-1 rounded bg-slate-900/75 hover:bg-slate-900 text-white disabled:opacity-35"
+                                  title="เลื่อนลง"
+                                >
+                                  <ArrowDown className="w-3.5 h-3.5" />
+                                </button>
+                              </>
+                            )}
+                            <span className="p-1 rounded bg-slate-900/75 text-white">
+                              <ZoomIn className="w-3.5 h-3.5" />
+                            </span>
+                            {!readOnly && (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  onItemsChange(items.filter((x) => x.id !== item.id));
+                                }}
+                                className="p-1 rounded bg-rose-600 hover:bg-rose-700 text-white"
+                                title="ลบรูป"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
                         </div>
-                      )}
-                      <div className="absolute top-1.5 right-1.5 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition">
-                        {!readOnly && images.length > 1 && (
-                          <>
-                            <button
-                              type="button"
-                              disabled={idx === 0}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                moveImage(idx, idx - 1);
-                              }}
-                              className="p-1 rounded bg-slate-900/75 hover:bg-slate-900 text-white disabled:opacity-35"
-                              title="เลื่อนขึ้น"
-                            >
-                              <ArrowUp className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              disabled={idx === images.length - 1}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                moveImage(idx, idx + 1);
-                              }}
-                              className="p-1 rounded bg-slate-900/75 hover:bg-slate-900 text-white disabled:opacity-35"
-                              title="เลื่อนลง"
-                            >
-                              <ArrowDown className="w-3.5 h-3.5" />
-                            </button>
-                          </>
-                        )}
-                        <span className="p-1 rounded bg-slate-900/75 text-white">
-                          <ZoomIn className="w-3.5 h-3.5" />
-                        </span>
-                        {!readOnly && (
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onImagesChange(images.filter((x) => x.id !== img.id));
-                            }}
-                            className="p-1 rounded bg-rose-600 hover:bg-rose-700 text-white"
-                            title="ลบรูป"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        )}
+                        <div className="p-2 bg-white border-t border-slate-200">
+                          {readOnly ? (
+                            <div className="text-[11px] font-medium text-slate-800 px-1">
+                              {item.caption || 'รูปอ้างอิงภายใน'}
+                            </div>
+                          ) : (
+                            <input
+                              type="text"
+                              value={item.caption}
+                              onChange={(e) =>
+                                onItemsChange(
+                                  items.map((x) =>
+                                    x.id === item.id ? { ...x, caption: e.target.value } : x
+                                  )
+                                )
+                              }
+                              placeholder="คำอธิบายรูป..."
+                              className="w-full text-[11px] font-medium text-slate-800 bg-transparent outline-none focus:bg-slate-50 px-1 py-0.5 rounded"
+                            />
+                          )}
+                          {item.createdAt && (
+                            <div className="text-[10px] text-slate-400 px-1 mt-0.5">
+                              {item.createdAt}
+                            </div>
+                          )}
+                        </div>
+                      </>
+                    ) : (
+                      /* Note Card Block */
+                      <div>
+                        <div className="px-2.5 py-1.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-1.5">
+                          <div className="flex items-center gap-1 min-w-0 flex-1">
+                            {!readOnly && items.length > 1 && (
+                              <GripVertical
+                                className="w-3.5 h-3.5 text-slate-400 cursor-grab shrink-0"
+                                aria-label="ลากสลับลำดับ"
+                              />
+                            )}
+                            {items.length > 1 && (
+                              <span className="text-[10px] font-mono font-bold text-slate-400 shrink-0">
+                                #{idx + 1}
+                              </span>
+                            )}
+                            {readOnly ? (
+                              <span className="text-[11px] font-semibold text-slate-700 truncate">
+                                {item.caption || 'บันทึกช่วยจำ'}
+                              </span>
+                            ) : (
+                              <input
+                                type="text"
+                                value={item.caption}
+                                onChange={(e) =>
+                                  onItemsChange(
+                                    items.map((x) =>
+                                      x.id === item.id ? { ...x, caption: e.target.value } : x
+                                    )
+                                  )
+                                }
+                                placeholder="หัวข้อบันทึก..."
+                                className="w-full text-[11px] font-semibold text-slate-700 bg-transparent outline-none focus:bg-white px-1 py-0.5 rounded"
+                              />
+                            )}
+                          </div>
+                          {!readOnly && (
+                            <div className="flex items-center gap-0.5 shrink-0">
+                              {items.length > 1 && (
+                                <>
+                                  <button
+                                    type="button"
+                                    disabled={idx === 0}
+                                    onClick={() => moveItem(idx, idx - 1)}
+                                    className="p-1 rounded hover:bg-slate-200 text-slate-500 disabled:opacity-30 transition"
+                                    title="เลื่อนขึ้น"
+                                  >
+                                    <ArrowUp className="w-3 h-3" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={idx === items.length - 1}
+                                    onClick={() => moveItem(idx, idx + 1)}
+                                    className="p-1 rounded hover:bg-slate-200 text-slate-500 disabled:opacity-30 transition"
+                                    title="เลื่อนลง"
+                                  >
+                                    <ArrowDown className="w-3 h-3" />
+                                  </button>
+                                </>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  onItemsChange(items.filter((x) => x.id !== item.id))
+                                }
+                                className="p-1 rounded hover:bg-rose-50 text-slate-400 hover:text-rose-600 transition"
+                                title="ลบกล่องบันทึกนี้"
+                              >
+                                <Trash2 className="w-3 h-3" />
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                        <div className="p-2">
+                          {readOnly ? (
+                            <div className="text-xs text-slate-700 whitespace-pre-line px-1 py-0.5">
+                              {item.content?.trim() || (
+                                <span className="text-slate-400">-</span>
+                              )}
+                            </div>
+                          ) : (
+                            <textarea
+                              rows={3}
+                              value={item.content || ''}
+                              onChange={(e) =>
+                                onItemsChange(
+                                  items.map((x) =>
+                                    x.id === item.id ? { ...x, content: e.target.value } : x
+                                  )
+                                )
+                              }
+                              placeholder="จดที่มาของราคา ชื่อช่าง หรือรายละเอียดอ้างอิง..."
+                              className="w-full text-xs text-slate-700 leading-relaxed bg-transparent outline-none focus:bg-slate-50/70 p-1 rounded resize-y"
+                            />
+                          )}
+                        </div>
                       </div>
-                    </div>
-                    <div className="p-2 bg-white border-t border-slate-200">
-                      {readOnly ? (
-                        <div className="text-[11px] font-medium text-slate-800 px-1">
-                          {img.caption || 'รูปอ้างอิงภายใน'}
-                        </div>
-                      ) : (
-                        <input
-                          type="text"
-                          value={img.caption}
-                          onChange={(e) =>
-                            onImagesChange(
-                              images.map((x) =>
-                                x.id === img.id ? { ...x, caption: e.target.value } : x
-                              )
-                            )
-                          }
-                          placeholder="คำอธิบายรูป..."
-                          className="w-full text-[11px] font-medium text-slate-800 bg-transparent outline-none focus:bg-slate-50 px-1 py-0.5 rounded"
-                        />
-                      )}
-                      {img.createdAt && (
-                        <div className="text-[10px] text-slate-400 px-1 mt-0.5">
-                          {img.createdAt}
-                        </div>
-                      )}
-                    </div>
+                    )}
                   </div>
                 ))}
               </div>
             </div>
           ) : (
-            readOnly && (
-              <div className="text-center py-4 text-xs text-slate-400 bg-slate-50 rounded-lg border border-slate-200">
-                ยังไม่มีรูปอ้างอิงภายใน
-              </div>
-            )
+            <div className="text-center py-5 text-xs text-slate-400 bg-slate-50 rounded-lg border border-slate-200">
+              ยังไม่มีรูปหรือกล่องบันทึก — กด <strong className="text-slate-600">Cmd+V</strong> วางรูป หรือกด <strong className="text-slate-600">+ เพิ่มกล่องบันทึก</strong>
+            </div>
           )}
-
-          {/* General Internal Notes */}
-          <div className="space-y-1.5">
-            <label className="block text-[11px] font-semibold text-slate-700">
-              บันทึกช่วยจำ / อ้างอิงราคาทุน
-            </label>
-            {readOnly ? (
-              <div className="w-full rounded-lg border border-slate-200 bg-slate-50 p-2.5 text-xs text-slate-700 whitespace-pre-line min-h-[72px]">
-                {notes?.trim() ? notes : <span className="text-slate-400">ไม่มีบันทึกช่วยจำ</span>}
-              </div>
-            ) : (
-              <textarea
-                rows={5}
-                value={notes}
-                onChange={(e) => onNotesChange(e.target.value)}
-                placeholder="จดที่มาของราคา ชื่อผู้รับเหมา หรือรายละเอียดอ้างอิงสำหรับทีมตรวจ..."
-                className="w-full rounded-lg border border-slate-300 bg-white p-2.5 text-xs text-slate-700 leading-relaxed focus:ring-1 focus:ring-blue-500 focus:border-blue-500 focus:outline-none"
-              />
-            )}
-          </div>
 
           {onQuickSave && !readOnly && (
             <button
@@ -382,14 +496,18 @@ export function InternalReferencePanel({
               onClick={onQuickSave}
               className="w-full py-2 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:bg-slate-200 disabled:text-slate-400 text-white text-xs font-semibold transition"
             >
-              {quickSaving ? 'กำลังบันทึก...' : hasUnsavedChanges ? 'บันทึกข้อมูลอ้างอิงภายใน' : 'บันทึกแล้ว'}
+              {quickSaving
+                ? 'กำลังบันทึก...'
+                : hasUnsavedChanges
+                  ? 'บันทึกข้อมูลอ้างอิงภายใน'
+                  : 'บันทึกแล้ว'}
             </button>
           )}
         </div>
       </aside>
 
       {/* Fullscreen Lightbox */}
-      {zoomedImage && (
+      {zoomedImage && zoomedImage.url && (
         <div
           onClick={() => setZoomedImage(null)}
           className="fixed inset-0 z-50 bg-slate-950/80 flex items-center justify-center p-6 cursor-zoom-out"
