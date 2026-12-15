@@ -5,6 +5,7 @@ export interface PrintableBoqRow {
   description: string;
   specification: string;
   isLongTitle: boolean;
+  titleColSpan?: number;
   isSelfSub: boolean;
   hasSubCode: boolean;
   unit: string;
@@ -26,6 +27,25 @@ export interface BoqPageSlice {
 export function formatDescriptionTitle(text: string): string {
   if (!text) return '';
   return text.replace(/^\d+(\.\d+)?[\s.\-:]*/, '').trim();
+}
+
+function getVisualLength(text: string): number {
+  if (!text) return 0;
+  // Exclude zero-width Thai combining vowels & tone marks for accurate visual width
+  return text.replace(/[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/g, '').length;
+}
+
+function computeTitleColSpan(text: string): number {
+  if (!text || !text.trim()) return 1;
+  const maxVisualLine = text.split('\n').reduce((max, line) => {
+    return Math.max(max, getVisualLength(line.trim()));
+  }, 0);
+  if (maxVisualLine <= 46) return 1;
+  if (maxVisualLine <= 56) return 2;
+  if (maxVisualLine <= 66) return 3;
+  if (maxVisualLine <= 78) return 4;
+  if (maxVisualLine <= 90) return 5;
+  return Math.min(8, 5 + Math.ceil((maxVisualLine - 90) / 12));
 }
 
 function countWrappedLines(text: string, charsPerLine: number): number {
@@ -174,7 +194,8 @@ export function flattenBoqCategories(categories: any[]): {
     } else {
       // Category heading row (title only, no prices)
       const headingText = formatDescriptionTitle(cat.name || '');
-      const isLongTitle = (cat.name || '').length > 45;
+      const titleColSpan = computeTitleColSpan(headingText);
+      const isLongTitle = titleColSpan > 1;
       rows.push({
         key: `cat-${cat.id || cIdx}`,
         type: 'category',
@@ -182,6 +203,7 @@ export function flattenBoqCategories(categories: any[]): {
         description: headingText,
         specification: '',
         isLongTitle,
+        titleColSpan,
         isSelfSub: false,
         hasSubCode: false,
         unit: '',

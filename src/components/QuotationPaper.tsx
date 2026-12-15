@@ -346,26 +346,17 @@ export default function QuotationPaper({
     }
 
     if (row.type === 'category') {
+      const span = Math.max(1, Math.min(8, row.titleColSpan || (row.isLongTitle ? 8 : 1)));
+      const remainingCols = 8 - span;
       return (
         <tr key={row.key} className="font-bold align-top">
           <td className="border-x border-black p-1 text-center font-mono">{row.itemCode}</td>
-          <td
-            colSpan={row.isLongTitle ? 8 : 1}
-            className={row.isLongTitle ? 'p-1' : 'border-r border-black p-1'}
-          >
+          <td colSpan={span} className="border-r border-black p-1">
             <div className="font-bold text-black whitespace-pre-line">{row.description}</div>
           </td>
-          {!row.isLongTitle && (
-            <>
-              <td className="border-r border-black p-1"></td>
-              <td className="border-r border-black p-1"></td>
-              <td className="border-r border-black p-1"></td>
-              <td className="border-r border-black p-1"></td>
-              <td className="border-r border-black p-1"></td>
-              <td className="border-r border-black p-1"></td>
-              <td className="border-r border-black p-1"></td>
-            </>
-          )}
+          {Array.from({ length: remainingCols }).map((_, i) => (
+            <td key={i} className="border-r border-black p-1"></td>
+          ))}
         </tr>
       );
     }
