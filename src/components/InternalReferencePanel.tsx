@@ -2,7 +2,17 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { InternalReferenceImage } from '@/lib/referenceUtils';
-import { StickyNote, ImagePlus, ZoomIn, Trash2, X, Loader2 } from 'lucide-react';
+import {
+  StickyNote,
+  ImagePlus,
+  ZoomIn,
+  Trash2,
+  X,
+  Loader2,
+  GripVertical,
+  ArrowUp,
+  ArrowDown,
+} from 'lucide-react';
 
 interface InternalReferencePanelProps {
   images: InternalReferenceImage[];
@@ -30,9 +40,20 @@ export function InternalReferencePanel({
 }: InternalReferencePanelProps) {
   const [uploading, setUploading] = useState(false);
   const [zoomedImage, setZoomedImage] = useState<InternalReferenceImage | null>(null);
+  const [draggedIdx, setDraggedIdx] = useState<number | null>(null);
+  const [dragOverIdx, setDragOverIdx] = useState<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const imagesRef = useRef(images);
   imagesRef.current = images;
+
+  const moveImage = (fromIdx: number, toIdx: number) => {
+    if (readOnly || fromIdx === toIdx) return;
+    if (fromIdx < 0 || toIdx < 0 || fromIdx >= images.length || toIdx >= images.length) return;
+    const next = [...images];
+    const [moved] = next.splice(fromIdx, 1);
+    next.splice(toIdx, 0, moved);
+    onImagesChange(next);
+  };
 
   const uploadImageFiles = async (files: File[], sourceLabel: string) => {
     if (readOnly || files.length === 0) return;
@@ -192,13 +213,47 @@ export function InternalReferencePanel({
             <div className="space-y-2.5">
               <div className="flex items-center justify-between text-[11px] font-semibold text-slate-600">
                 <span>รูปอ้างอิง ({images.length})</span>
-                <span className="text-[10px] font-normal text-slate-400">คลิกรูปเพื่อขยาย</span>
+                <span className="text-[10px] font-normal text-slate-400">
+                  {!readOnly && images.length > 1 ? 'ลากสลับลำดับได้ • คลิกรูปเพื่อขยาย' : 'คลิกรูปเพื่อขยาย'}
+                </span>
               </div>
-              <div className="space-y-2.5 max-h-[360px] overflow-y-auto pr-0.5">
-                {images.map((img) => (
+              <div className="space-y-2.5 max-h-[380px] overflow-y-auto pr-0.5">
+                {images.map((img, idx) => (
                   <div
                     key={img.id}
-                    className="rounded-lg border border-slate-200 overflow-hidden bg-slate-50 group"
+                    draggable={!readOnly && images.length > 1}
+                    onDragStart={(e) => {
+                      if (readOnly) return;
+                      setDraggedIdx(idx);
+                      e.dataTransfer.effectAllowed = 'move';
+                      e.dataTransfer.setData('text/plain', String(idx));
+                    }}
+                    onDragOver={(e) => {
+                      if (readOnly || draggedIdx === null) return;
+                      e.preventDefault();
+                      e.dataTransfer.dropEffect = 'move';
+                      if (dragOverIdx !== idx) setDragOverIdx(idx);
+                    }}
+                    onDragLeave={() => {
+                      if (dragOverIdx === idx) setDragOverIdx(null);
+                    }}
+                    onDrop={(e) => {
+                      if (readOnly || draggedIdx === null) return;
+                      e.preventDefault();
+                      e.stopPropagation();
+                      moveImage(draggedIdx, idx);
+                      setDraggedIdx(null);
+                      setDragOverIdx(null);
+                    }}
+                    onDragEnd={() => {
+                      setDraggedIdx(null);
+                      setDragOverIdx(null);
+                    }}
+                    className={`rounded-lg border overflow-hidden bg-slate-50 group transition ${
+                      dragOverIdx === idx && draggedIdx !== idx
+                        ? 'border-blue-500 ring-2 ring-blue-300'
+                        : 'border-slate-200'
+                    } ${draggedIdx === idx ? 'opacity-50' : ''}`}
                   >
                     <div
                       onClick={() => setZoomedImage(img)}
@@ -209,7 +264,41 @@ export function InternalReferencePanel({
                         alt={img.caption || 'รูปอ้างอิงภายใน'}
                         className="w-full max-h-48 object-contain"
                       />
+                      {images.length > 1 && (
+                        <div className="absolute top-1.5 left-1.5 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-slate-900/70 text-white text-[10px] font-mono font-bold">
+                          {!readOnly && <GripVertical className="w-3 h-3 cursor-grab" />}
+                          <span>#{idx + 1}</span>
+                        </div>
+                      )}
                       <div className="absolute top-1.5 right-1.5 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition">
+                        {!readOnly && images.length > 1 && (
+                          <>
+                            <button
+                              type="button"
+                              disabled={idx === 0}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                moveImage(idx, idx - 1);
+                              }}
+                              className="p-1 rounded bg-slate-900/75 hover:bg-slate-900 text-white disabled:opacity-35"
+                              title="เลื่อนขึ้น"
+                            >
+                              <ArrowUp className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={idx === images.length - 1}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                moveImage(idx, idx + 1);
+                              }}
+                              className="p-1 rounded bg-slate-900/75 hover:bg-slate-900 text-white disabled:opacity-35"
+                              title="เลื่อนลง"
+                            >
+                              <ArrowDown className="w-3.5 h-3.5" />
+                            </button>
+                          </>
+                        )}
                         <span className="p-1 rounded bg-slate-900/75 text-white">
                           <ZoomIn className="w-3.5 h-3.5" />
                         </span>
