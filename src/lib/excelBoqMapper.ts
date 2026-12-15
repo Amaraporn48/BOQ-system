@@ -72,7 +72,7 @@ function buildBoqItem(
     laborAmount: lAmt,
     unitPrice,
     amount,
-    notes: '',
+    notes: (row.notes || '').trim(),
   };
 }
 
@@ -227,6 +227,7 @@ export function categoriesToExcelRows(
         quantity: it.quantity ? String(it.quantity) : '',
         materialPrice: it.materialPrice ? String(it.materialPrice) : '',
         laborPrice: it.laborPrice ? String(it.laborPrice) : '',
+        notes: it.notes || '',
       });
     } else {
       const firstIsSelfHeader =
@@ -246,6 +247,7 @@ export function categoriesToExcelRows(
         quantity: headerIt?.quantity ? String(headerIt.quantity) : '',
         materialPrice: headerIt?.materialPrice ? String(headerIt.materialPrice) : '',
         laborPrice: headerIt?.laborPrice ? String(headerIt.laborPrice) : '',
+        notes: headerIt?.notes || '',
       });
 
       const subItemsList = firstIsSelfHeader ? items.slice(1) : items;
@@ -264,6 +266,7 @@ export function categoriesToExcelRows(
           quantity: it.quantity ? String(it.quantity) : '',
           materialPrice: it.materialPrice ? String(it.materialPrice) : '',
           laborPrice: it.laborPrice ? String(it.laborPrice) : '',
+          notes: it.notes || '',
         });
       }
     }

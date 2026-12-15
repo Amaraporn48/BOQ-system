@@ -122,6 +122,8 @@ export async function PUT(
       clientSignatureUrl,
       clientSignedDate,
       notes,
+      internalNotes,
+      internalReferenceImages,
       paymentTerms,
       executionDuration,
       warrantyDuration,
@@ -332,6 +334,17 @@ export async function PUT(
           attnName: attnName !== undefined ? attnName : existingDoc.attnName,
           contactPerson: contactPerson !== undefined ? contactPerson : existingDoc.contactPerson,
           contactPhone: contactPhone !== undefined ? contactPhone : existingDoc.contactPhone,
+          ...(internalNotes !== undefined
+            ? { internalNotes: typeof internalNotes === 'string' && internalNotes.trim() ? internalNotes.trim() : null }
+            : {}),
+          ...(internalReferenceImages !== undefined
+            ? {
+                internalReferenceImages:
+                  typeof internalReferenceImages === 'string' && internalReferenceImages.trim()
+                    ? internalReferenceImages.trim()
+                    : null,
+              }
+            : {}),
           version: { increment: 1 },
           updatedById: currentUser.userId,
         },

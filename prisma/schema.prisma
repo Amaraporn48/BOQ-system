@@ -86,6 +86,8 @@ model Document {
   returnReason          String?
   returnedByName        String?
   returnedAt            DateTime?
+  internalNotes         String?
+  internalReferenceImages String?
   
   projectId             String?
   project               Project?  @relation(fields: [projectId], references: [id], onDelete: SetNull)

@@ -27,6 +27,7 @@ export interface ExcelBoqRow {
   quantity: string; // keep as string while editing for natural Excel typing
   materialPrice: string;
   laborPrice: string;
+  notes?: string; // internal-only note / cost scratchpad (never printed on PDF)
 }
 
 interface ExcelBoqGridProps {
@@ -35,6 +36,8 @@ interface ExcelBoqGridProps {
   showRowTypeColumn?: boolean;
   /** Render flush inside a parent sheet card (no own rounded border or shadow). */
   embedded?: boolean;
+  /** Show internal-only Column J for per-row cost/reference notes (never printed on PDF). */
+  showInternalNotes?: boolean;
 }
 
 type ColKey =
@@ -82,6 +85,7 @@ export function createEmptyExcelRow(
     quantity: rowType === 'category' ? '' : '1',
     materialPrice: '',
     laborPrice: '',
+    notes: '',
   };
 }
 
@@ -96,7 +100,12 @@ function formatMoney(n: number): string {
   return n.toLocaleString('th-TH', { maximumFractionDigits: 2 });
 }
 
-export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridProps) {
+export function ExcelBoqGrid({
+  rows,
+  onChange,
+  embedded = false,
+  showInternalNotes = false,
+}: ExcelBoqGridProps) {
   const [activeCell, setActiveCell] = useState<{ row: number; col: number }>({ row: 0, col: 1 });
   const [selectionRange, setSelectionRange] = useState<{
     startRow: number;
@@ -925,7 +934,11 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
 
       {/* Spreadsheet Grid */}
       <div className={`overflow-x-auto always-scrollbar ${isDragging ? 'select-none' : ''}`}>
-        <table className="w-full border-collapse text-xs table-fixed min-w-[960px]">
+        <table
+          className={`w-full border-collapse text-xs table-fixed ${
+            showInternalNotes ? 'min-w-[1140px]' : 'min-w-[960px]'
+          }`}
+        >
           <colgroup>
             <col className="w-9" />
             <col className="w-14" />
@@ -937,6 +950,7 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
             <col className="w-24" />
             <col className="w-24" />
             <col className="w-28" />
+            {showInternalNotes && <col className="w-48" />}
           </colgroup>
           <thead>
             {/* Excel Column Letters A - I */}
@@ -968,6 +982,11 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
                   </th>
                 );
               })}
+              {showInternalNotes && (
+                <th className="border-l-2 border-l-slate-400 p-1 text-center font-mono bg-slate-200/80 text-slate-600 text-[10px]">
+                  J (ภายใน • ไม่พิมพ์)
+                </th>
+              )}
             </tr>
 
             {/* Company Green Quotation Table Header */}
@@ -1010,6 +1029,14 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
               >
                 Total
               </th>
+              {showInternalNotes && (
+                <th
+                  className="p-1.5 text-center bg-slate-100 text-slate-700 border-l-2 border-l-slate-400 font-semibold text-[11px]"
+                  rowSpan={2}
+                >
+                  โน้ต / ต้นทุนภายใน
+                </th>
+              )}
             </tr>
             <tr className="bg-[#a9d08e] text-black font-bold border-b border-slate-700 text-[11px]">
               <th className="border-r border-slate-300 bg-[#e9ecef]"></th>
@@ -1343,6 +1370,19 @@ export function ExcelBoqGrid({ rows, onChange, embedded = false }: ExcelBoqGridP
                       className="w-full h-full px-2 py-1.5 text-right font-mono font-bold text-slate-900 bg-transparent outline-none cursor-cell text-xs select-none"
                     />
                   </td>
+
+                  {/* Optional Col J: Internal-only per-row note / cost scratchpad (never printed on PDF) */}
+                  {showInternalNotes && (
+                    <td className="p-0 bg-slate-100/75 border-l-2 border-l-slate-300">
+                      <input
+                        type="text"
+                        value={row.notes || ''}
+                        onChange={(e) => updateRowField(rIdx, 'notes', e.target.value)}
+                        placeholder="โน้ต / เลขทด..."
+                        className="w-full h-full px-2 py-1.5 text-[11px] text-slate-700 placeholder:text-slate-400 bg-transparent outline-none focus:bg-white"
+                      />
+                    </td>
+                  )}
                 </tr>
               );
             })}

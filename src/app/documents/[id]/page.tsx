@@ -8,6 +8,12 @@ import { Header } from '@/components/Header';
 import { StatusBadge, DocTypeBadge, RevisionBadge } from '@/components/StatusBadge';
 import { parseSitePhotos, serializeSitePhotos } from '@/lib/photoUtils';
 import QuotationPaper from '@/components/QuotationPaper';
+import { InternalReferencePanel } from '@/components/InternalReferencePanel';
+import {
+  InternalReferenceImage,
+  parseInternalReferences,
+  serializeInternalReferences,
+} from '@/lib/referenceUtils';
 import {
   FileText,
   Edit3,
@@ -33,6 +39,8 @@ import {
   Plus,
   X,
   RotateCcw,
+  PanelRightOpen,
+  PanelRightClose,
 } from 'lucide-react';
 
 export default function DocumentDetailPage() {
@@ -55,6 +63,14 @@ export default function DocumentDetailPage() {
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [uploadingAttachment, setUploadingAttachment] = useState(false);
   const [showSystemDetails, setShowSystemDetails] = useState(false);
+
+  // Internal-only reference panel (images + notes, never printed on PDF)
+  const [showRefPanel, setShowRefPanel] = useState(false);
+  const [internalNotes, setInternalNotes] = useState('');
+  const [internalRefImages, setInternalRefImages] = useState<InternalReferenceImage[]>([]);
+  const [savingInternalRef, setSavingInternalRef] = useState(false);
+  const [internalRefDirty, setInternalRefDirty] = useState(false);
+  const initializedRefPanelRef = useRef(false);
 
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
@@ -343,6 +359,18 @@ export default function DocumentDetailPage() {
         const prevLatestRevId = latestRevIdRef.current;
         latestRevIdRef.current = nextLatestRevId;
         setDocument(data.document);
+        if (!internalRefDirty) {
+          const loadedNotes = data.document?.internalNotes || '';
+          const loadedImgs = parseInternalReferences(data.document?.internalReferenceImages);
+          setInternalNotes(loadedNotes);
+          setInternalRefImages(loadedImgs);
+          if (!initializedRefPanelRef.current) {
+            initializedRefPanelRef.current = true;
+            if (loadedNotes.trim() || loadedImgs.length > 0) {
+              setShowRefPanel(true);
+            }
+          }
+        }
         // Advance to new latest revision if user was already viewing the latest revision;
         // otherwise preserve their chosen historical revision if still valid.
         setSelectedRevisionId((prevId) => {
@@ -534,6 +562,32 @@ export default function DocumentDetailPage() {
     }
   };
 
+  const handleSaveInternalRefs = async () => {
+    if (!document) return;
+    setSavingInternalRef(true);
+    try {
+      const res = await fetch(`/api/documents/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          internalNotes: internalNotes.trim() || null,
+          internalReferenceImages: serializeInternalReferences(internalRefImages),
+        }),
+      });
+      if (res.ok) {
+        setInternalRefDirty(false);
+        await fetchDocument(false);
+      } else {
+        const data = await res.json().catch(() => null);
+        alert(data?.error || 'ไม่สามารถบันทึกข้อมูลอ้างอิงภายในได้');
+      }
+    } catch {
+      alert('เกิดข้อผิดพลาดในการเชื่อมต่อ');
+    } finally {
+      setSavingInternalRef(false);
+    }
+  };
+
   if (loading || fetching || !document) {
     return <div className="p-12 text-center text-slate-400">กำลังโหลดเอกสาร...</div>;
   }
@@ -693,7 +747,7 @@ export default function DocumentDetailPage() {
         }
       />
 
-      <div className="p-6 max-w-7xl mx-auto w-full space-y-6">
+      <div className={`p-6 mx-auto w-full space-y-6 ${showRefPanel && activeTab === 'boq' ? 'max-w-[1500px]' : 'max-w-7xl'}`}>
         {/* Returned for Revision Alert Banner */}
         {document.status === 'RETURNED' && (
           <div className="no-print bg-rose-50 border border-rose-200 rounded-xl p-4 shadow-xs flex flex-wrap items-start justify-between gap-3">
@@ -766,6 +820,7 @@ export default function DocumentDetailPage() {
           </div>
 
           {/* Clean Navigation Tabs */}
+          <div className="flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg text-xs font-semibold">
             {activeRev?.attachmentUrl && (
               <button
@@ -813,6 +868,29 @@ export default function DocumentDetailPage() {
               <ShieldCheck className="w-3.5 h-3.5" />
               <span>Audit Logs ({document.auditLogs?.length})</span>
             </button>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowRefPanel((v) => !v)}
+            className={`no-print inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${
+              showRefPanel
+                ? 'bg-blue-600 text-white border-blue-600'
+                : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+            }`}
+            title="เปิด/ซ่อนเอกสารอ้างอิงภายใน (แชท LINE / โน้ตต้นทุน — ไม่แสดงใน PDF)"
+          >
+            {showRefPanel ? (
+              <PanelRightClose className="w-3.5 h-3.5" />
+            ) : (
+              <PanelRightOpen className="w-3.5 h-3.5" />
+            )}
+            <span>อ้างอิงภายใน</span>
+            {(internalRefImages.length > 0 || internalNotes.trim().length > 0) && (
+              <span className={`px-1.5 rounded-full text-[10px] font-bold ${showRefPanel ? 'bg-white/20 text-white' : 'bg-blue-100 text-blue-700'}`}>
+                {internalRefImages.length > 0 ? internalRefImages.length : '•'}
+              </span>
+            )}
+          </button>
           </div>
         </div>
 
@@ -1013,12 +1091,63 @@ export default function DocumentDetailPage() {
                 </button>
               </div>
             )}
-                {/* The Quotation Paper Sheet! */}
-                <QuotationPaper
-                  document={document}
-                  activeRev={activeRev}
-                  company={settings}
-                />
+                {/* The Quotation Paper Sheet + Optional Internal Reference Panel */}
+                <div className="flex flex-col xl:flex-row gap-6 items-start justify-center">
+                  <div className="flex-1 min-w-0 w-full">
+                    <QuotationPaper
+                      document={document}
+                      activeRev={activeRev}
+                      company={settings}
+                    />
+                  </div>
+                  {showRefPanel && (
+                    <div className="w-full xl:w-[340px] shrink-0 space-y-4">
+                      <InternalReferencePanel
+                        images={internalRefImages}
+                        onImagesChange={(next) => {
+                          setInternalRefImages(next);
+                          setInternalRefDirty(true);
+                        }}
+                        notes={internalNotes}
+                        onNotesChange={(next) => {
+                          setInternalNotes(next);
+                          setInternalRefDirty(true);
+                        }}
+                        onClose={() => setShowRefPanel(false)}
+                        onQuickSave={handleSaveInternalRefs}
+                        quickSaving={savingInternalRef}
+                        hasUnsavedChanges={internalRefDirty}
+                      />
+                      {(() => {
+                        const rowNotes = (activeRev?.categories || []).flatMap((c: any) =>
+                          (c.items || [])
+                            .filter((it: any) => it.notes && String(it.notes).trim())
+                            .map((it: any) => ({
+                              id: it.id,
+                              desc: it.description || c.name,
+                              note: String(it.notes).trim(),
+                            }))
+                        );
+                        if (rowNotes.length === 0) return null;
+                        return (
+                          <div className="no-print bg-white rounded-xl border border-slate-300 shadow-xs overflow-hidden">
+                            <div className="px-4 py-2.5 bg-[#f3f6f4] border-b border-slate-200 text-xs font-bold text-slate-800">
+                              โน้ต / เลขทดรายบรรทัด ({rowNotes.length})
+                            </div>
+                            <div className="p-3 space-y-2 max-h-[260px] overflow-y-auto text-xs">
+                              {rowNotes.map((rn: any, i: number) => (
+                                <div key={rn.id || i} className="p-2 rounded-lg bg-slate-50 border border-slate-200">
+                                  <div className="text-[11px] font-semibold text-slate-700 truncate">{rn.desc}</div>
+                                  <div className="text-[11px] text-slate-600 mt-0.5">{rn.note}</div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        );
+                      })()}
+                    </div>
+                  )}
+                </div>
 
                 {/* Subtle Attachment & Photo Management Bar at Bottom */}
                 <div className="max-w-[210mm] mx-auto w-full flex flex-wrap items-center justify-between gap-3 p-3.5 bg-white rounded-xl border border-slate-200 text-xs shadow-xs">

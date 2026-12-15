@@ -30,6 +30,9 @@ import {
   ExternalLink,
   Coins,
   Eye,
+  EyeOff,
+  PanelRightOpen,
+  PanelRightClose,
 } from 'lucide-react';
 import Link from 'next/link';
 import { SignaturePadModal } from '@/components/SignaturePadModal';
@@ -39,6 +42,8 @@ import { categoriesToExcelRows, excelRowsToCategories } from '@/lib/excelBoqMapp
 import { SheetHeaderBlock, SheetHeaderField } from '@/components/SheetHeaderBlock';
 import { SheetTotalsBlock } from '@/components/SheetTotalsBlock';
 import QuotationPaper from '@/components/QuotationPaper';
+import { InternalReferencePanel } from '@/components/InternalReferencePanel';
+import { InternalReferenceImage, serializeInternalReferences } from '@/lib/referenceUtils';
 
 interface BoqItemInput {
   id?: string;
@@ -172,6 +177,12 @@ function NewDocumentForm() {
   // Sheet view: spreadsheet entry vs. company-format paper preview
   const [sheetView, setSheetView] = useState<'edit' | 'preview'>('edit');
   const [companySettings, setCompanySettings] = useState<any>(null);
+
+  // Internal-only reference features (never printed on PDF)
+  const [showInternalCol, setShowInternalCol] = useState(false);
+  const [showRefPanel, setShowRefPanel] = useState(false);
+  const [internalNotes, setInternalNotes] = useState('');
+  const [internalRefImages, setInternalRefImages] = useState<InternalReferenceImage[]>([]);
 
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
@@ -867,6 +878,8 @@ function NewDocumentForm() {
         discountType,
         discountValue,
         categories: creationMode === 'attachment' ? [] : categories,
+        internalNotes: internalNotes.trim() || null,
+        internalReferenceImages: serializeInternalReferences(internalRefImages),
       };
 
       const res = await fetch('/api/documents', {
@@ -1000,9 +1013,10 @@ function NewDocumentForm() {
         }
       />
 
-      <div className="p-6 max-w-7xl mx-auto w-full space-y-6">
+      <div className={`p-6 mx-auto w-full space-y-6 ${showRefPanel && sheetView === 'edit' ? 'max-w-[1600px]' : 'max-w-7xl'}`}>
+        <div className="flex flex-col xl:flex-row gap-5 items-start">
         {/* ONE SHEET: heading cells -> BOQ grid -> totals rows, in a single continuous card */}
-        <div className="bg-white rounded-xl border border-slate-300 shadow-xs overflow-visible" data-testid="boq-sheet">
+        <div className="flex-1 min-w-0 w-full bg-white rounded-xl border border-slate-300 shadow-xs overflow-visible" data-testid="boq-sheet">
           {/* Sheet bar: view tabs on the left, document method + import on the right */}
           <div className="flex flex-wrap items-stretch justify-between gap-x-3 bg-[#f3f6f4] border-b border-slate-300 rounded-t-xl">
             <div className="flex items-stretch">
@@ -1042,14 +1056,51 @@ function NewDocumentForm() {
 
             <div className="flex flex-wrap items-center gap-2 px-2 py-1.5">
               {creationMode === 'table' && sheetView === 'edit' && (
-                <button
-                  type="button"
-                  onClick={() => setShowExcelModal(true)}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-white hover:bg-emerald-50 text-emerald-800 text-[11px] font-semibold border border-emerald-300 transition"
-                >
-                  <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" />
-                  นำเข้าจาก Excel
-                </button>
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setShowInternalCol((v) => !v)}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[11px] font-semibold border transition ${
+                      showInternalCol
+                        ? 'bg-slate-800 text-white border-slate-800'
+                        : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'
+                    }`}
+                    title="แสดง/ซ่อนคอลัมน์โน้ตทดเลขท้ายแถว (ไม่พิมพ์ออก PDF)"
+                  >
+                    {showInternalCol ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+                    คอลัมน์โน้ตภายใน
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowRefPanel((v) => !v)}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[11px] font-semibold border transition ${
+                      showRefPanel
+                        ? 'bg-blue-600 text-white border-blue-600'
+                        : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'
+                    }`}
+                    title="เปิด/พับแผงแปะรูปแชท LINE และโน้ตอ้างอิงภายใน (ไม่พิมพ์ออก PDF)"
+                  >
+                    {showRefPanel ? (
+                      <PanelRightClose className="w-3.5 h-3.5" />
+                    ) : (
+                      <PanelRightOpen className="w-3.5 h-3.5" />
+                    )}
+                    <span>อ้างอิงภายใน</span>
+                    {internalRefImages.length > 0 && (
+                      <span className={`px-1.5 rounded-full text-[10px] font-bold ${showRefPanel ? 'bg-white/20 text-white' : 'bg-blue-100 text-blue-700'}`}>
+                        {internalRefImages.length}
+                      </span>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowExcelModal(true)}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-white hover:bg-emerald-50 text-emerald-800 text-[11px] font-semibold border border-emerald-300 transition"
+                  >
+                    <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" />
+                    นำเข้าจาก Excel
+                  </button>
+                </>
               )}
               <div className="flex items-center bg-white p-0.5 rounded border border-slate-300 text-[11px] font-bold">
                 <button
@@ -1109,7 +1160,12 @@ function NewDocumentForm() {
 
             {creationMode === 'table' && (
               <>
-                <ExcelBoqGrid rows={excelRows} onChange={handleExcelRowsChange} embedded />
+                <ExcelBoqGrid
+                  rows={excelRows}
+                  onChange={handleExcelRowsChange}
+                  embedded
+                  showInternalNotes={showInternalCol}
+                />
                 <SheetTotalsBlock
                   totals={totals}
                   overheadType={overheadType}
@@ -1138,6 +1194,18 @@ function NewDocumentForm() {
               />
             </div>
           )}
+        </div>
+
+        {/* Internal-Only Reference Side Panel (never printed on PDF) */}
+        {sheetView === 'edit' && showRefPanel && (
+          <InternalReferencePanel
+            images={internalRefImages}
+            onImagesChange={setInternalRefImages}
+            notes={internalNotes}
+            onNotesChange={setInternalNotes}
+            onClose={() => setShowRefPanel(false)}
+          />
+        )}
         </div>
 
         {/* Method 1: Original Document Attachment (Attachment Mode Only) */}
