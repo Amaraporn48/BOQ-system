@@ -1103,15 +1103,13 @@ export default function DocumentDetailPage() {
                   {showRefPanel && (
                     <div className="w-full xl:w-[340px] shrink-0 space-y-4">
                       <InternalReferencePanel
+                        documentId={id}
                         items={internalRefImages}
                         onItemsChange={(next) => {
                           setInternalRefImages(next);
                           setInternalRefDirty(true);
                         }}
                         onClose={() => setShowRefPanel(false)}
-                        onQuickSave={handleSaveInternalRefs}
-                        quickSaving={savingInternalRef}
-                        hasUnsavedChanges={internalRefDirty}
                       />
                       {(() => {
                         const rowNotes = (activeRev?.categories || []).flatMap((c: any) =>

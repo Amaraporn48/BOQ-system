@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { InternalReferenceItem } from '@/lib/referenceUtils';
+import { InternalReferenceItem, serializeInternalReferences } from '@/lib/referenceUtils';
 import {
   StickyNote,
   ImagePlus,
@@ -13,6 +13,7 @@ import {
   ArrowUp,
   ArrowDown,
   Plus,
+  Check,
 } from 'lucide-react';
 
 interface InternalReferencePanelProps {
@@ -20,10 +21,8 @@ interface InternalReferencePanelProps {
   onItemsChange: (next: InternalReferenceItem[]) => void;
   onClose?: () => void;
   readOnly?: boolean;
-  /** Optional quick save button when used on the read/detail page */
-  onQuickSave?: () => void;
-  quickSaving?: boolean;
-  hasUnsavedChanges?: boolean;
+  /** When provided (existing document), automatically saves changes to the server without bumping Revision or version */
+  documentId?: string;
 }
 
 export function InternalReferencePanel({
@@ -31,17 +30,75 @@ export function InternalReferencePanel({
   onItemsChange,
   onClose,
   readOnly = false,
-  onQuickSave,
-  quickSaving = false,
-  hasUnsavedChanges = false,
+  documentId,
 }: InternalReferencePanelProps) {
   const [uploading, setUploading] = useState(false);
   const [zoomedImage, setZoomedImage] = useState<InternalReferenceItem | null>(null);
   const [draggedIdx, setDraggedIdx] = useState<number | null>(null);
   const [dragOverIdx, setDragOverIdx] = useState<number | null>(null);
+  const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const itemsRef = useRef(items);
   itemsRef.current = items;
+
+  // Safe debounced auto-save refs (never fires on initial mount, never races)
+  const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const inFlightRef = useRef(false);
+  const pendingSaveRef = useRef(false);
+  const documentIdRef = useRef(documentId);
+  documentIdRef.current = documentId;
+
+  const flushAutoSave = async () => {
+    const docId = documentIdRef.current;
+    if (!docId || readOnly) return;
+    if (inFlightRef.current) {
+      pendingSaveRef.current = true;
+      return;
+    }
+    inFlightRef.current = true;
+    pendingSaveRef.current = false;
+    setSaveState('saving');
+    try {
+      const res = await fetch(`/api/documents/${docId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          internalNotes: null,
+          internalReferenceImages: serializeInternalReferences(itemsRef.current),
+        }),
+      });
+      if (res.ok) {
+        setSaveState('saved');
+      } else {
+        setSaveState('error');
+      }
+    } catch {
+      setSaveState('error');
+    } finally {
+      inFlightRef.current = false;
+      if (pendingSaveRef.current) {
+        pendingSaveRef.current = false;
+        flushAutoSave();
+      }
+    }
+  };
+
+  const commitChange = (next: InternalReferenceItem[], immediate = false) => {
+    itemsRef.current = next;
+    onItemsChange(next);
+    if (!documentIdRef.current || readOnly) return;
+    if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+    setSaveState('saving');
+    debounceTimerRef.current = setTimeout(() => {
+      flushAutoSave();
+    }, immediate ? 120 : 700);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+    };
+  }, []);
 
   const moveItem = (fromIdx: number, toIdx: number) => {
     if (readOnly || fromIdx === toIdx) return;
@@ -49,7 +106,7 @@ export function InternalReferencePanel({
     const next = [...items];
     const [moved] = next.splice(fromIdx, 1);
     next.splice(toIdx, 0, moved);
-    onItemsChange(next);
+    commitChange(next, true);
   };
 
   const addNoteBlock = () => {
@@ -65,7 +122,7 @@ export function InternalReferencePanel({
       content: '',
       createdAt: `เพิ่มเมื่อ ${now}`,
     };
-    onItemsChange([...items, newNote]);
+    commitChange([...items, newNote], true);
   };
 
   const uploadImageFiles = async (files: File[], sourceLabel: string) => {
@@ -115,7 +172,7 @@ export function InternalReferencePanel({
       }
 
       if (uploaded.length > 0) {
-        onItemsChange([...itemsRef.current, ...uploaded]);
+        commitChange([...itemsRef.current, ...uploaded], true);
       }
     } catch {
       alert('เกิดข้อผิดพลาดในการอัปโหลดรูปภาพ');
@@ -157,7 +214,26 @@ export function InternalReferencePanel({
               <h3 className="text-xs font-bold text-slate-900 leading-tight truncate">
                 เอกสารอ้างอิงภายใน
               </h3>
-              <p className="text-[10px] text-slate-500">แสดงเฉพาะในเว็บ • ไม่ติดออก PDF</p>
+              <p className="text-[10px] text-slate-500 flex items-center gap-1.5">
+                <span>ไม่ติดออก PDF</span>
+                {documentId && saveState === 'saving' && (
+                  <span className="text-blue-600 font-semibold">• กำลังบันทึก...</span>
+                )}
+                {documentId && saveState === 'saved' && (
+                  <span className="text-emerald-600 font-semibold inline-flex items-center gap-0.5">
+                    • <Check className="w-2.5 h-2.5" /> บันทึกอัตโนมัติแล้ว
+                  </span>
+                )}
+                {documentId && saveState === 'error' && (
+                  <button
+                    type="button"
+                    onClick={flushAutoSave}
+                    className="text-rose-600 font-semibold underline"
+                  >
+                    • บันทึกไม่สำเร็จ (กดลองใหม่)
+                  </button>
+                )}
+              </p>
             </div>
           </div>
           {onClose && (
@@ -344,7 +420,7 @@ export function InternalReferencePanel({
                                 type="button"
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  onItemsChange(items.filter((x) => x.id !== item.id));
+                                  commitChange(items.filter((x) => x.id !== item.id), true);
                                 }}
                                 className="p-1 rounded bg-rose-600 hover:bg-rose-700 text-white"
                                 title="ลบรูป"
@@ -364,7 +440,7 @@ export function InternalReferencePanel({
                               type="text"
                               value={item.caption}
                               onChange={(e) =>
-                                onItemsChange(
+                                commitChange(
                                   items.map((x) =>
                                     x.id === item.id ? { ...x, caption: e.target.value } : x
                                   )
@@ -406,7 +482,7 @@ export function InternalReferencePanel({
                                 type="text"
                                 value={item.caption}
                                 onChange={(e) =>
-                                  onItemsChange(
+                                  commitChange(
                                     items.map((x) =>
                                       x.id === item.id ? { ...x, caption: e.target.value } : x
                                     )
@@ -444,7 +520,7 @@ export function InternalReferencePanel({
                               <button
                                 type="button"
                                 onClick={() =>
-                                  onItemsChange(items.filter((x) => x.id !== item.id))
+                                  commitChange(items.filter((x) => x.id !== item.id), true)
                                 }
                                 className="p-1 rounded hover:bg-rose-50 text-slate-400 hover:text-rose-600 transition"
                                 title="ลบกล่องบันทึกนี้"
@@ -466,7 +542,7 @@ export function InternalReferencePanel({
                               rows={3}
                               value={item.content || ''}
                               onChange={(e) =>
-                                onItemsChange(
+                                commitChange(
                                   items.map((x) =>
                                     x.id === item.id ? { ...x, content: e.target.value } : x
                                   )
@@ -489,19 +565,10 @@ export function InternalReferencePanel({
             </div>
           )}
 
-          {onQuickSave && !readOnly && (
-            <button
-              type="button"
-              disabled={quickSaving || !hasUnsavedChanges}
-              onClick={onQuickSave}
-              className="w-full py-2 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:bg-slate-200 disabled:text-slate-400 text-white text-xs font-semibold transition"
-            >
-              {quickSaving
-                ? 'กำลังบันทึก...'
-                : hasUnsavedChanges
-                  ? 'บันทึกข้อมูลอ้างอิงภายใน'
-                  : 'บันทึกแล้ว'}
-            </button>
+          {!documentId && !readOnly && items.length > 0 && (
+            <p className="text-[10.5px] text-slate-400 text-center">
+              ข้อมูลอ้างอิงจะถูกบันทึกพร้อมเอกสารเมื่อกดบันทึกร่าง / ส่งรออนุมัติ
+            </p>
           )}
         </div>
       </aside>

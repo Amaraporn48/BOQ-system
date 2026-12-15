@@ -1454,9 +1454,10 @@ export default function EditDocumentPage() {
           )}
         </div>
 
-        {/* Internal-Only Reference Side Panel (never printed on PDF) */}
+        {/* Internal-Only Reference Side Panel (never printed on PDF, auto-saves safely) */}
         {sheetView === 'edit' && showRefPanel && (
           <InternalReferencePanel
+            documentId={id}
             items={internalRefImages}
             onItemsChange={setInternalRefImages}
             onClose={() => setShowRefPanel(false)}

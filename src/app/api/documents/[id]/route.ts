@@ -147,6 +147,43 @@ export async function PUT(
       return NextResponse.json({ error: 'ไม่พบเอกสาร' }, { status: 404 });
     }
 
+    // Fast-path: Internal-reference-only auto-save (never bumps version, never touches revisions or audit spam)
+    const bodyKeys = Object.keys(body || {});
+    const isInternalRefOnly =
+      bodyKeys.length > 0 &&
+      bodyKeys.every((k) => k === 'internalNotes' || k === 'internalReferenceImages');
+
+    if (isInternalRefOnly) {
+      const updated = await prisma.document.update({
+        where: { id },
+        data: {
+          ...(internalNotes !== undefined
+            ? {
+                internalNotes:
+                  typeof internalNotes === 'string' && internalNotes.trim()
+                    ? internalNotes.trim()
+                    : null,
+              }
+            : {}),
+          ...(internalReferenceImages !== undefined
+            ? {
+                internalReferenceImages:
+                  typeof internalReferenceImages === 'string' && internalReferenceImages.trim()
+                    ? internalReferenceImages.trim()
+                    : null,
+              }
+            : {}),
+        },
+        select: {
+          id: true,
+          internalNotes: true,
+          internalReferenceImages: true,
+          version: true,
+        },
+      });
+      return NextResponse.json({ success: true, document: updated });
+    }
+
     // Optimistic Concurrency Control check
     if (typeof expectedVersion === 'number' && existingDoc.version !== expectedVersion) {
       return NextResponse.json(
