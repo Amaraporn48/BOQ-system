@@ -124,8 +124,24 @@ export function ExcelBoqGrid({
   const [pasteNotice, setPasteNotice] = useState<string | null>(null);
 
   const cellRefs = useRef<Record<string, HTMLInputElement | HTMLTextAreaElement | null>>({});
+  const topToolbarRef = useRef<HTMLDivElement | null>(null);
+  const [showFloatingBar, setShowFloatingBar] = useState(false);
   const isDraggingRef = useRef(false);
   const skipFocusCollapseRef = useRef(false);
+
+  // Show floating bottom toolbar automatically when the top toolbar scrolls out of view
+  useEffect(() => {
+    const el = topToolbarRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setShowFloatingBar(!entry.isIntersecting && entry.boundingClientRect.top < 100);
+      },
+      { threshold: 0 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   // Compute display item numbers (respecting user edits/deletions) and calculated amounts per row
   const computedRows = useMemo(() => {
@@ -784,12 +800,15 @@ export function ExcelBoqGrid({
 
   return (
     <div
-      className={`bg-white overflow-hidden select-none ${
+      className={`bg-white overflow-visible select-none ${
         embedded ? 'border-t border-slate-300' : 'rounded-xl border border-slate-300 shadow-sm'
       }`}
     >
       {/* Excel Ribbon / Quick Action Toolbar */}
-      <div className="bg-[#f3f6f4] border-b border-slate-300 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+      <div
+        ref={topToolbarRef}
+        className="bg-[#f3f6f4] border-b border-slate-300 px-3 py-2 flex flex-wrap items-center justify-between gap-2"
+      >
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
@@ -1389,6 +1408,97 @@ export function ExcelBoqGrid({
           </tbody>
         </table>
       </div>
+
+      {/* Floating Bottom Action Bar (appears automatically when scrolling down a long table) */}
+      {showFloatingBar && (
+        <div className="no-print sticky bottom-4 z-30 pointer-events-none flex justify-center px-3 py-2.5">
+          <div className="pointer-events-auto inline-flex flex-wrap items-center justify-center gap-1.5 bg-white/95 backdrop-blur-md border border-slate-300 shadow-xl rounded-2xl px-3 py-2">
+            <span className="px-2 py-1 rounded-lg bg-slate-100 text-slate-600 font-mono text-[11px] font-bold border border-slate-200">
+              แถว {activeCell.row + 1}
+            </span>
+
+            <button
+              type="button"
+              onClick={() => insertRowAt(activeCell.row + 1, 'category')}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#107c41] hover:bg-[#0c6132] text-white text-xs font-semibold shadow-2xs transition"
+              title="เพิ่มหัวข้อหลักต่อจากแถวที่เลือก"
+            >
+              <FolderPlus className="w-3.5 h-3.5" />
+              <span>+ หัวข้อหลัก</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => insertRowAt(activeCell.row + 1, 'subitem')}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-2xs transition"
+              title="เพิ่มข้อย่อย (1.1, 1.2...) ต่อจากแถวที่เลือก"
+            >
+              <ListOrdered className="w-3.5 h-3.5" />
+              <span>+ ข้อย่อย</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => insertRowAt(activeCell.row + 1, 'item')}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-800 text-xs font-semibold border border-slate-300 shadow-2xs transition"
+              title="เพิ่มรายการย่อย (-) ต่อจากแถวที่เลือก"
+            >
+              <Plus className="w-3.5 h-3.5 text-[#107c41]" />
+              <span>+ รายการย่อย (-)</span>
+            </button>
+
+            <div className="h-5 w-px bg-slate-200 mx-0.5 hidden sm:block" />
+
+            <button
+              type="button"
+              onClick={() => toggleRowType(activeCell.row)}
+              title="สลับหัวข้อหลัก / รายการย่อย"
+              className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 text-xs font-medium border border-slate-300 transition"
+            >
+              <ListTree className="w-3.5 h-3.5 text-blue-600" />
+              <span className="hidden md:inline">สลับหัวข้อ</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => duplicateRowAt(activeCell.row)}
+              title="คัดลอกแถวที่เลือก"
+              className="p-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-600 border border-slate-300 transition"
+            >
+              <Copy className="w-3.5 h-3.5" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => moveRow(activeCell.row, -1)}
+              disabled={activeCell.row === 0}
+              title="เลื่อนแถวขึ้น"
+              className="p-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-600 border border-slate-300 disabled:opacity-40 transition"
+            >
+              <ArrowUp className="w-3.5 h-3.5" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => moveRow(activeCell.row, 1)}
+              disabled={activeCell.row >= rows.length - 1}
+              title="เลื่อนแถวลง"
+              className="p-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-600 border border-slate-300 disabled:opacity-40 transition"
+            >
+              <ArrowDown className="w-3.5 h-3.5" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => removeRowAt(activeCell.row)}
+              title="ลบแถวที่เลือก"
+              className="p-1.5 rounded-lg bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 transition"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Excel-style Status Bar (appears when multi-selecting cells) */}
       {selectionStats.isMulti && (
