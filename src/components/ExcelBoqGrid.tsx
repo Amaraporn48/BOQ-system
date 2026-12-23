@@ -888,17 +888,6 @@ export function ExcelBoqGrid({
             <Trash2 className="w-3.5 h-3.5" />
           </button>
         </div>
-
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={handleCopyAllToClipboard}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-white hover:bg-emerald-50 text-[#107c41] text-xs font-semibold border border-[#107c41]/30 transition"
-          >
-            <Download className="w-3.5 h-3.5" />
-            Copy ไปวางใน Excel
-          </button>
-        </div>
       </div>
 
       {/* Paste / Action Notification */}

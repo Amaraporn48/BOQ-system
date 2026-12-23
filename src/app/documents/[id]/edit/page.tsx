@@ -1350,14 +1350,6 @@ export default function EditDocumentPage() {
                       </span>
                     )}
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => setShowExcelModal(true)}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-white hover:bg-emerald-50 text-emerald-800 text-[11px] font-semibold border border-emerald-300 transition"
-                  >
-                    <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" />
-                    นำเข้าจาก Excel
-                  </button>
                 </>
               )}
               <div className="flex items-center bg-white p-0.5 rounded border border-slate-300 text-[11px] font-bold">
