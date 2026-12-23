@@ -514,29 +514,30 @@ export default function QuotationPaper({
             key={`boq-page-${pageIdx}`}
             className={`print-sheet ${
               pageIdx > 0 ? 'print-break-page' : ''
-            } w-full max-w-[210mm] mx-auto bg-white p-[8mm] sm:p-[10mm] shadow-xl border border-slate-300 print:shadow-none print:border-none print:p-[8mm] print:max-w-none print:w-full flex flex-col justify-start leading-normal text-black box-border min-h-[270mm] sm:min-h-[275mm] print:min-h-0 print:h-auto`}
+            } w-full max-w-[210mm] mx-auto bg-white p-[8mm] sm:p-[10mm] shadow-xl border border-slate-300 print:shadow-none print:border-none print:p-[8mm] print:max-w-none print:w-full flex flex-col justify-start leading-normal text-black box-border min-h-[285mm] sm:min-h-[295mm]`}
           >
             <div className="flex-1 flex flex-col">
               {renderHeaderAndInfo(pageNumber)}
 
-              {/* Table of BOQ Items */}
-              <table className="w-full border-collapse border border-black text-[9.5px] sm:text-[10px] mb-0">
-                {renderTableHeader()}
-                <tbody>
-                  {pageSlice.rows.map((row) => renderBoqRow(row))}
+              {/* Table of BOQ Items — flex-1 wrapper + h-full table guarantees uniform bottom border on every A4 page */}
+              <div className="flex-1 flex flex-col">
+                <table className="w-full flex-1 h-full border-collapse border border-black text-[9.5px] sm:text-[10px] mb-0">
+                  {renderTableHeader()}
+                  <tbody>
+                    {pageSlice.rows.map((row) => renderBoqRow(row))}
 
-                  {/* Vertical-line spacer extending cleanly to bottom of A4 */}
-                  <tr style={{ height: `${pageSlice.spacerHeightMm}mm` }}>
-                    <td className={`border-x border-black ${!pageSlice.isLastPage ? 'border-b' : ''}`}></td>
-                    <td className={`border-r border-black ${!pageSlice.isLastPage ? 'border-b' : ''}`}></td>
-                    <td className={`border-r border-black ${!pageSlice.isLastPage ? 'border-b' : ''}`}></td>
-                    <td className={`border-r border-black ${!pageSlice.isLastPage ? 'border-b' : ''}`}></td>
-                    <td className={`border-r border-black ${!pageSlice.isLastPage ? 'border-b' : ''}`}></td>
-                    <td className={`border-r border-black ${!pageSlice.isLastPage ? 'border-b' : ''}`}></td>
-                    <td className={`border-r border-black ${!pageSlice.isLastPage ? 'border-b' : ''}`}></td>
-                    <td className={`border-r border-black ${!pageSlice.isLastPage ? 'border-b' : ''}`}></td>
-                    <td className={`border-r border-black ${!pageSlice.isLastPage ? 'border-b' : ''}`}></td>
-                  </tr>
+                    {/* Vertical-line spacer automatically stretching cleanly to the exact uniform bottom margin of every A4 page */}
+                    <tr className="h-full" style={{ minHeight: '6mm' }}>
+                      <td className={`border-x border-black ${!pageSlice.isLastPage ? 'border-b' : ''}`}></td>
+                      <td className={`border-r border-black ${!pageSlice.isLastPage ? 'border-b' : ''}`}></td>
+                      <td className={`border-r border-black ${!pageSlice.isLastPage ? 'border-b' : ''}`}></td>
+                      <td className={`border-r border-black ${!pageSlice.isLastPage ? 'border-b' : ''}`}></td>
+                      <td className={`border-r border-black ${!pageSlice.isLastPage ? 'border-b' : ''}`}></td>
+                      <td className={`border-r border-black ${!pageSlice.isLastPage ? 'border-b' : ''}`}></td>
+                      <td className={`border-r border-black ${!pageSlice.isLastPage ? 'border-b' : ''}`}></td>
+                      <td className={`border-r border-black ${!pageSlice.isLastPage ? 'border-b' : ''}`}></td>
+                      <td className={`border-r border-black ${!pageSlice.isLastPage ? 'border-b' : ''}`}></td>
+                    </tr>
 
                   {/* Final BOQ page: Subtotal + Customer Totals (NO overhead row) */}
                   {pageSlice.isLastPage && (
@@ -664,6 +665,7 @@ export default function QuotationPaper({
                   )}
                 </tbody>
               </table>
+              </div>
 
               {/* 3 Authentic Signature Boxes (strictly on the final BOQ page) */}
               {pageSlice.isLastPage && (
