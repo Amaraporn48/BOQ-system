@@ -867,6 +867,7 @@ export default function EditDocumentPage() {
     grandTotal: totals.grandTotal,
     sitePhotos: serializeSitePhotos(sitePhotos),
     categories: categories.map((cat, catIdx) => ({
+      ...cat,
       id: `preview-cat-${catIdx}`,
       itemCode: cat.itemCode,
       name: cat.name,
