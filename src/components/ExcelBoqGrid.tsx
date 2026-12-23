@@ -16,6 +16,7 @@ import {
   Download,
   Calculator,
   Check,
+  GripVertical,
 } from 'lucide-react';
 import {
   RowCellStyles,
@@ -131,6 +132,11 @@ export function ExcelBoqGrid({
   const [pasteNotice, setPasteNotice] = useState<string | null>(null);
   const [lastFillColor, setLastFillColor] = useState<string>('#ffff00');
   const [lastFontColor, setLastFontColor] = useState<string>('#ff0000');
+  const [dragRowIndex, setDragRowIndex] = useState<number | null>(null);
+  const [dropTarget, setDropTarget] = useState<{
+    index: number;
+    position: 'above' | 'below';
+  } | null>(null);
 
   const cellRefs = useRef<Record<string, HTMLInputElement | HTMLTextAreaElement | null>>({});
   const topToolbarRef = useRef<HTMLDivElement | null>(null);
@@ -519,6 +525,21 @@ export function ExcelBoqGrid({
     next.splice(target, 0, moved);
     onChange(next);
     focusCell(target, activeCell.col);
+  };
+
+  const reorderRow = (fromIdx: number, targetIdx: number, position: 'above' | 'below') => {
+    if (fromIdx < 0 || fromIdx >= rows.length || targetIdx < 0 || targetIdx >= rows.length) return;
+    let insertIdx = position === 'below' ? targetIdx + 1 : targetIdx;
+    if (fromIdx < insertIdx) {
+      insertIdx -= 1;
+    }
+    if (insertIdx === fromIdx) return;
+    const next = [...rows];
+    const [moved] = next.splice(fromIdx, 1);
+    next.splice(insertIdx, 0, moved);
+    onChange(next);
+    setActiveCell({ row: insertIdx, col: activeCell.col });
+    setSelectionRange(null);
   };
 
   const toggleRowType = (index: number) => {
@@ -1184,9 +1205,40 @@ export function ExcelBoqGrid({
                 return fg ? { color: fg } : undefined;
               };
 
+              const isDraggedRow = dragRowIndex === rIdx;
+              const isDropAbove =
+                dragRowIndex !== null &&
+                dragRowIndex !== rIdx &&
+                dropTarget?.index === rIdx &&
+                dropTarget.position === 'above';
+              const isDropBelow =
+                dragRowIndex !== null &&
+                dragRowIndex !== rIdx &&
+                dropTarget?.index === rIdx &&
+                dropTarget.position === 'below';
+
               return (
                 <tr
                   key={row.id}
+                  onDragOver={(e) => {
+                    if (dragRowIndex === null) return;
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = 'move';
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    const position = e.clientY < rect.top + rect.height / 2 ? 'above' : 'below';
+                    if (dropTarget?.index !== rIdx || dropTarget?.position !== position) {
+                      setDropTarget({ index: rIdx, position });
+                    }
+                  }}
+                  onDrop={(e) => {
+                    if (dragRowIndex === null) return;
+                    e.preventDefault();
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    const position = e.clientY < rect.top + rect.height / 2 ? 'above' : 'below';
+                    reorderRow(dragRowIndex, rIdx, position);
+                    setDragRowIndex(null);
+                    setDropTarget(null);
+                  }}
                   onContextMenu={(e) => {
                     e.preventDefault();
                     setActiveCell({ row: rIdx, col: activeCell.col });
@@ -1194,22 +1246,37 @@ export function ExcelBoqGrid({
                   }}
                   className={`border-b border-slate-200 ${
                     isCat ? 'bg-slate-50/70' : 'bg-white'
-                  } hover:bg-blue-50/20`}
+                  } hover:bg-blue-50/20 ${isDraggedRow ? 'opacity-45' : ''} ${
+                    isDropAbove ? 'border-t-2 border-t-[#107c41]' : ''
+                  } ${isDropBelow ? 'border-b-2 border-b-[#107c41]' : ''}`}
                 >
-                  {/* Excel Row Number Header */}
+                  {/* Excel Row Number Header (Drag handle to reorder rows + Click to select whole row) */}
                   <td
+                    draggable
+                    onDragStart={(e) => {
+                      setDragRowIndex(rIdx);
+                      e.dataTransfer.effectAllowed = 'move';
+                      e.dataTransfer.setData('text/plain', String(rIdx));
+                    }}
+                    onDragEnd={() => {
+                      setDragRowIndex(null);
+                      setDropTarget(null);
+                    }}
                     onClick={() => {
                       setActiveCell({ row: rIdx, col: 1 });
                       setSelectionRange({ startRow: rIdx, startCol: 0, endRow: rIdx, endCol: COLUMNS.length - 1 });
                     }}
-                    title="คลิกเพื่อเลือกทั้งแถว (สำหรับลงสี) • คลิกขวาเพื่อแทรก/ลบแถว"
-                    className={`border-r border-slate-300 text-center font-mono text-[11px] cursor-pointer ${
+                    title="ลากขึ้น-ลงเพื่อย้ายสลับแถว • คลิกเพื่อเลือกทั้งแถว • คลิกขวาเพื่อแทรก/ลบแถว"
+                    className={`group border-r border-slate-300 text-center font-mono text-[11px] cursor-grab active:cursor-grabbing select-none ${
                       isRowActive
                         ? 'bg-[#d3e8da] text-[#0c6132] font-bold'
-                        : 'bg-[#f1f3f5] text-slate-500'
+                        : 'bg-[#f1f3f5] text-slate-500 hover:bg-slate-200'
                     }`}
                   >
-                    {rIdx + 1}
+                    <div className="inline-flex items-center justify-center gap-0.5 px-0.5">
+                      <GripVertical className="w-2.5 h-2.5 opacity-30 group-hover:opacity-90 shrink-0" />
+                      <span>{rIdx + 1}</span>
+                    </div>
                   </td>
 
                   {/* Col A: Items (Editable/Deletable Item Number e.g. 1, 1.1, 1.2, or blank) */}
@@ -1696,7 +1763,7 @@ export function ExcelBoqGrid({
             <strong>Enter</strong> ลงแถวใหม่ | <strong>ลากเมาส์คลุม</strong> เพื่อรวมยอด Sum
           </span>
           <span>
-            • <strong>คลิกขวา</strong> ที่แถวเพื่อ แทรก/สลับหัวข้อ/ลบแถว
+            • <strong>ลากเลขแถวด้านซ้าย</strong> เพื่อสลับตำแหน่งแถว • <strong>คลิกขวา</strong> ที่แถวเพื่อ แทรก/สลับหัวข้อ/ลบแถว
           </span>
         </div>
         <button
