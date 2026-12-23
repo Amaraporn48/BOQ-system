@@ -58,6 +58,29 @@ export default function DocumentDetailPage() {
 
   // Status Change Dropdown
   const [statusUpdating, setStatusUpdating] = useState(false);
+
+  // 3-Step Delete Confirmation Modal (only allowed for unsent DRAFT / IN_PROGRESS documents)
+  const [deleteConfirmStep, setDeleteConfirmStep] = useState<0 | 1 | 2 | 3>(0);
+  const [deletingDoc, setDeletingDoc] = useState(false);
+
+  const handleConfirmFinalDelete = async () => {
+    setDeletingDoc(true);
+    try {
+      const res = await fetch(`/api/documents/${id}`, { method: 'DELETE' });
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.error || 'ไม่สามารถลบเอกสารได้');
+        setDeleteConfirmStep(0);
+      } else {
+        setDeleteConfirmStep(0);
+        router.push('/documents');
+      }
+    } catch {
+      alert('เกิดข้อผิดพลาดในการลบเอกสาร');
+    } finally {
+      setDeletingDoc(false);
+    }
+  };
   const [showReturnModal, setShowReturnModal] = useState(false);
   const [returnReasonInput, setReturnReasonInput] = useState('');
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
@@ -743,6 +766,19 @@ export default function DocumentDetailPage() {
                 <span>พิมพ์ / ส่งออก PDF</span>
               </Link>
             )}
+
+            {/* Delete Draft Button — ONLY visible on unsent DRAFT / IN_PROGRESS documents, requires 3-step confirmation */}
+            {['DRAFT', 'IN_PROGRESS'].includes(document.status) && (
+              <button
+                type="button"
+                onClick={() => setDeleteConfirmStep(1)}
+                className="inline-flex items-center gap-1 px-2.5 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-semibold transition"
+                title="ลบเอกสารร่างฉบับนี้ (ต้องยืนยัน 3 รอบ)"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>ลบเอกสารร่าง</span>
+              </button>
+            )}
           </div>
         }
       />
@@ -1328,6 +1364,106 @@ export default function DocumentDetailPage() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* 3-Step Delete Confirmation Modal (Only for unsent DRAFT / IN_PROGRESS documents) */}
+      {deleteConfirmStep > 0 && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-rose-200 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div className="flex items-center gap-2 text-rose-700 font-bold text-sm">
+                <AlertTriangle className="w-4 h-4 text-rose-600" />
+                <span>ยืนยันการลบเอกสารร่าง (รอบที่ {deleteConfirmStep} / 3)</span>
+              </div>
+              <button
+                type="button"
+                disabled={deletingDoc}
+                onClick={() => setDeleteConfirmStep(0)}
+                className="p-1 rounded text-slate-400 hover:text-slate-600 transition"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* 3-Step Progress Bar */}
+            <div className="grid grid-cols-3 gap-1.5">
+              {[1, 2, 3].map((step) => (
+                <div
+                  key={step}
+                  className={`h-1.5 rounded-full transition-colors ${
+                    deleteConfirmStep >= step ? 'bg-rose-600' : 'bg-slate-200'
+                  }`}
+                />
+              ))}
+            </div>
+
+            <div className="text-xs text-slate-700 space-y-2">
+              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-900">
+                <div className="font-bold">{document.documentNumber}</div>
+                <div className="text-rose-700 mt-0.5">{document.title}</div>
+              </div>
+
+              {deleteConfirmStep === 1 && (
+                <p className="leading-relaxed">
+                  <strong>ยืนยันรอบที่ 1/3:</strong> คุณต้องการลบเอกสารร่างฉบับนี้ใช่หรือไม่? หากลบแล้วข้อมูลทั้งหมดในเอกสารนี้จะหายไปถาวรและไม่สามารถกู้คืนได้
+                </p>
+              )}
+              {deleteConfirmStep === 2 && (
+                <p className="leading-relaxed text-rose-800">
+                  <strong>ยืนยันรอบที่ 2/3:</strong> กรุณาตรวจสอบให้แน่ใจอีกครั้งว่าเลือกเอกสาร <strong>{document.documentNumber}</strong> ถูกต้อง และไม่ต้องการใช้งานเอกสารนี้แล้วจริงๆ
+                </p>
+              )}
+              {deleteConfirmStep === 3 && (
+                <p className="leading-relaxed text-rose-900 font-semibold">
+                  <strong>ยืนยันรอบสุดท้าย (3/3):</strong> กดปุ่มสีแดงด้านล่างเพื่อยืนยันลบเอกสาร <strong>{document.documentNumber}</strong> ออกจากระบบถาวรทันที
+                </p>
+              )}
+            </div>
+
+            <div className="flex justify-end gap-2 pt-3 border-t border-slate-100 text-xs">
+              <button
+                type="button"
+                disabled={deletingDoc}
+                onClick={() => setDeleteConfirmStep(0)}
+                className="px-4 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold transition"
+              >
+                ยกเลิก
+              </button>
+
+              {deleteConfirmStep === 1 && (
+                <button
+                  type="button"
+                  onClick={() => setDeleteConfirmStep(2)}
+                  className="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-bold shadow-xs transition"
+                >
+                  ยืนยันรอบที่ 1/3 (ถัดไป)
+                </button>
+              )}
+
+              {deleteConfirmStep === 2 && (
+                <button
+                  type="button"
+                  onClick={() => setDeleteConfirmStep(3)}
+                  className="px-4 py-2 rounded-lg bg-orange-600 hover:bg-orange-700 text-white font-bold shadow-xs transition"
+                >
+                  ยืนยันรอบที่ 2/3 (แน่ใจ)
+                </button>
+              )}
+
+              {deleteConfirmStep === 3 && (
+                <button
+                  type="button"
+                  disabled={deletingDoc}
+                  onClick={handleConfirmFinalDelete}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold shadow-sm disabled:opacity-50 transition"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  {deletingDoc ? 'กำลังลบ...' : 'ยืนยันรอบที่ 3/3 — ลบถาวร'}
+                </button>
+              )}
+            </div>
           </div>
         </div>
       )}

@@ -534,7 +534,15 @@ export async function DELETE(
       return NextResponse.json({ error: 'ไม่พบเอกสาร' }, { status: 404 });
     }
 
-    // Delete document permanently so its sequence number is released and recycled
+    // Only unsent draft / in-progress documents can be deleted.
+    // Once submitted for approval or approved (or returned after submission), deletion is strictly forbidden.
+    if (!['DRAFT', 'IN_PROGRESS'].includes(document.status)) {
+      return NextResponse.json(
+        { error: 'ไม่สามารถลบเอกสารที่ส่งรออนุมัติหรืออนุมัติแล้วได้ (ลบได้เฉพาะเอกสารร่างที่ยังไม่ส่งอนุมัติเท่านั้น)' },
+        { status: 403 }
+      );
+    }
+
     await prisma.document.delete({
       where: { id },
     });
