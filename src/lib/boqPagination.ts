@@ -54,7 +54,7 @@ function computeTitleColSpan(text: string): number {
 function countWrappedLines(text: string, charsPerLine: number): number {
   if (!text || !text.trim()) return 0;
   return text.split('\n').reduce((sum, line) => {
-    const len = line.trim().length;
+    const len = getVisualLength(line.trim());
     return sum + Math.max(1, Math.ceil(len / charsPerLine));
   }, 0);
 }
@@ -64,10 +64,10 @@ function estimateRowHeightMm(
   specification: string,
   isLongTitle: boolean
 ): number {
-  const descLines = Math.max(1, countWrappedLines(description, isLongTitle ? 62 : 36));
-  const specLines = specification ? countWrappedLines(specification, 36) : 0;
-  // Base vertical padding (~2.0mm) + ~4.0mm per visual line at 9.5px-10px print font
-  return Math.round((2.0 + (descLines + specLines) * 4.0) * 10) / 10;
+  const descLines = Math.max(1, countWrappedLines(description, isLongTitle ? 68 : 46));
+  const specLines = specification ? countWrappedLines(specification, 46) : 0;
+  // Calibrated to actual rendered 9.5px-10px print table rows (~1.6mm vertical padding + ~3.7mm per visual line)
+  return Math.round((1.6 + (descLines + specLines) * 3.7) * 10) / 10;
 }
 
 export function flattenBoqCategories(categories: any[]): {
@@ -301,13 +301,13 @@ export function paginateBoqRows(
   const extraPaymentLines = Math.max(0, options?.extraPaymentLines || 0);
   const hasDiscountRow = Boolean(options?.hasDiscountRow);
 
-  // Calibrated for A4 (297mm) with 10mm page margins
-  // Continuation page: Header (~30) + Info (~28) + Thead (~15) + Continue bar (~7) + safety (~20) => ~176mm body
-  const CONTINUATION_CAPACITY_MM = 176;
-  // Last page (or single page): Header + Info + Thead + Subtotal + Totals (5 rows) + Signatures (~34) => ~112mm body
+  // Calibrated for A4 (297mm) with 8mm/10mm page padding (~279mm usable inner height)
+  // Top header (~24mm) + Info box (~26mm) + Table header (~12mm) = ~62mm -> ~217mm body; keep ~13mm safety cushion
+  const CONTINUATION_CAPACITY_MM = 204;
+  // Last page (or single page): minus Subtotal + Totals (~32mm) + Signatures (~30mm) + safety (~15mm) => ~140mm body
   const LAST_PAGE_CAPACITY_MM = Math.max(
-    55,
-    112 - (hasDiscountRow ? 5.5 : 0) - extraPaymentLines * 4.5
+    65,
+    140 - (hasDiscountRow ? 5.5 : 0) - extraPaymentLines * 4.2
   );
 
   const sumHeight = (list: PrintableBoqRow[]) =>
