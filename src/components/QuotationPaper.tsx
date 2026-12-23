@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { parseSitePhotos } from '@/lib/photoUtils';
+import { parseSitePhotoPages } from '@/lib/photoUtils';
 import { flattenBoqCategories, paginateBoqRows, PrintableBoqRow } from '@/lib/boqPagination';
 import {
   CELL_STYLE_COL_KEYS,
@@ -90,12 +90,8 @@ export default function QuotationPaper({
     ? new Date(activeRev.documentDate).toLocaleDateString('th-TH')
     : new Date().toLocaleDateString('th-TH');
 
-  // Support both live preview (`sitePhotos`) and saved DB revisions (`sitePhotoUrl`)
-  const photos = parseSitePhotos(activeRev?.sitePhotos ?? activeRev?.sitePhotoUrl);
-  const photoPages: string[][] = [];
-  for (let i = 0; i < photos.length; i += 2) {
-    photoPages.push(photos.slice(i, i + 2));
-  }
+  // Support both live preview (`sitePhotos`) and saved DB revisions (`sitePhotoUrl`), including v2 paged layouts & captions
+  const photoPages = parseSitePhotoPages(activeRev?.sitePhotos ?? activeRev?.sitePhotoUrl);
 
   const paymentLines = (activeRev?.paymentTerms || '').split('\n').filter(Boolean).length;
   const extraPaymentLines = Math.max(0, paymentLines - 2);
@@ -805,12 +801,25 @@ export default function QuotationPaper({
         );
       })}
 
-      {/* Photo Pages: Rendered sequentially without table frames; 2 photos per page */}
-      {photoPages.map((pagePhotos, photoPageIdx) => {
+      {/* Photo Pages: Rendered per user-arranged page with auto-fit grid & optional captions */}
+      {photoPages.map((photoPage, photoPageIdx) => {
         const pageNumber = boqPages.length + photoPageIdx + 1;
+        const count = photoPage.photos.length;
+        const gridClass = count <= 2 ? 'grid-cols-1' : 'grid-cols-2';
+        const imgHeightClass =
+          count === 1
+            ? 'max-h-[195mm]'
+            : count === 2
+              ? 'max-h-[92mm]'
+              : count === 3
+                ? 'max-h-[82mm]'
+                : count === 4
+                  ? 'max-h-[86mm]'
+                  : 'max-h-[58mm]';
+
         return (
           <div
-            key={`photo-page-${photoPageIdx}`}
+            key={`photo-page-${photoPage.id || photoPageIdx}`}
             className="print-sheet print-break-page w-full max-w-[210mm] mx-auto bg-white p-[8mm] sm:p-[10mm] shadow-xl border border-slate-300 print:shadow-none print:border-none print:p-[8mm] print:max-w-none print:w-full flex flex-col justify-start leading-normal text-black box-border"
           >
             {renderHeaderAndInfo(pageNumber)}
@@ -819,16 +828,29 @@ export default function QuotationPaper({
               {renderTableHeader()}
             </table>
 
-            <div className="flex-1 flex flex-col items-center justify-start py-3 gap-5">
-              {pagePhotos.map((photoUrl, pIdx) => (
-                <div key={pIdx} className="w-full flex items-center justify-center">
-                  <img
-                    src={photoUrl}
-                    alt={`ภาพถ่ายประกอบที่ ${photoPageIdx * 2 + pIdx + 1}`}
-                    className="max-h-[96mm] max-w-full object-contain"
-                  />
-                </div>
-              ))}
+            <div className={`flex-1 grid ${gridClass} gap-4 py-2 content-start items-start`}>
+              {photoPage.photos.map((photo, pIdx) => {
+                const isSpanFull = count === 3 && pIdx === 0;
+                return (
+                  <div
+                    key={photo.id || pIdx}
+                    className={`w-full flex flex-col items-center justify-center ${
+                      isSpanFull ? 'col-span-2' : ''
+                    }`}
+                  >
+                    <img
+                      src={photo.url}
+                      alt={photo.caption || `ภาพถ่ายประกอบที่ ${pIdx + 1}`}
+                      className={`${imgHeightClass} max-w-full object-contain`}
+                    />
+                    {photo.caption && photo.caption.trim() !== '' && (
+                      <div className="mt-1.5 text-[10.5px] sm:text-[11px] font-semibold text-black text-center whitespace-pre-line">
+                        {photo.caption}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </div>
         );
