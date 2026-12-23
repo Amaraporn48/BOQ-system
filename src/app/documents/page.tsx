@@ -372,13 +372,6 @@ function DocumentsPageContent() {
             >
               <Edit2 className="w-4 h-4" />
             </Link>
-            <button
-              onClick={() => handleDuplicate(doc.id, doc.documentNumber)}
-              title="ทำสำเนาเอกสาร (Duplicate)"
-              className="p-1.5 rounded hover:bg-amber-50 text-slate-600 hover:text-amber-600 transition"
-            >
-              <Copy className="w-4 h-4" />
-            </button>
           </div>
         </td>
       </tr>
