@@ -7,11 +7,11 @@ export interface NextNumberOptions {
 }
 
 /**
- * Calculates the next available document number continuously in the format:
- * TW-[YY]-[NNN] (e.g. TW-67-001, TW-67-112, TW-69-001)
+ * Calculates the next document number strictly incrementing from the highest
+ * existing number in that year: TW-[YY]-[NNN] (e.g. TW-69-001, TW-69-003 -> TW-69-004).
  *
- * If any document is deleted or has a gap, it fills in sequentially
- * without skipping numbers.
+ * Deleted/cancelled numbers remain unused gaps (users can still type a gap number manually
+ * if they wish to reuse it).
  */
 export async function getNextAvailableDocumentNumber(
   optionsOrDocType?: 'QUOTATION' | 'BOQ' | NextNumberOptions,
@@ -85,33 +85,8 @@ export async function getNextAvailableDocumentNumber(
 
   let nextSeq = 1;
   if (usedNumbers.size > 0) {
-    const nums = Array.from(usedNumbers);
-    const min = Math.min(...nums);
-    const max = Math.max(...nums);
-
-    if (min > 10) {
-      // Sequence with a starting offset (e.g. legacy documents like TW-67-112)
-      let foundGap = false;
-      for (let i = min; i <= max; i++) {
-        if (!usedNumbers.has(i)) {
-          nextSeq = i;
-          foundGap = true;
-          break;
-        }
-      }
-      if (!foundGap) {
-        nextSeq = max + 1;
-      }
-    } else {
-      // Normal sequence starting from 1 (fills gaps sequentially: 1, 2, 3...)
-      let i = 1;
-      while (usedNumbers.has(i)) {
-        i++;
-      }
-      nextSeq = i;
-    }
-  } else {
-    nextSeq = 1;
+    const max = Math.max(...Array.from(usedNumbers));
+    nextSeq = max + 1;
   }
 
   const formattedSeq = String(nextSeq).padStart(3, '0');
