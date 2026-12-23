@@ -736,17 +736,6 @@ export default function DocumentDetailPage() {
                 : 'แก้ไขเอกสาร (รัน Rev ใหม่)'}
             </Link>
 
-            {/* Compare Revisions */}
-            {(document.revisions || []).length > 1 && (
-              <Link
-                href={`/documents/${id}/compare?revA=${document.revisions[1].id}&revB=${document.revisions[0].id}`}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold border border-slate-300"
-              >
-                <History className="w-4 h-4 text-slate-500" />
-                เปรียบเทียบ Revision
-              </Link>
-            )}
-
             {/* Print / PDF Actions */}
             {isAttachmentOnly ? (
               <Link
