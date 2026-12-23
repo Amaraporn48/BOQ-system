@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
 import { generateDocumentNumber } from '@/lib/sequence';
+import { serializeCategoriesCellStyles } from '@/lib/cellStyles';
 import { calculateDocumentTotals } from '@/lib/calculations';
 import { thaiBahtText } from '@/lib/bahttext';
 import { recordAuditLog } from '@/lib/audit';
@@ -391,6 +392,7 @@ export async function POST(request: Request) {
           vatAmount: totals.vatAmount,
           grandTotal: totals.grandTotal,
           thaiBahtText: totals.thaiBahtText,
+          snapshotData: serializeCategoriesCellStyles(categories),
           createdById: currentUser.userId,
         },
       });

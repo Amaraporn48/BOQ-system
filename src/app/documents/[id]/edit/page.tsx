@@ -40,6 +40,7 @@ import { SignaturePadModal } from '@/components/SignaturePadModal';
 import { ExcelImportModal } from '@/components/ExcelImportModal';
 import { ExcelBoqGrid, ExcelBoqRow, createEmptyExcelRow } from '@/components/ExcelBoqGrid';
 import { categoriesToExcelRows, excelRowsToCategories } from '@/lib/excelBoqMapper';
+import { hydrateCategoriesWithCellStyles } from '@/lib/cellStyles';
 import { SheetHeaderBlock, SheetHeaderField } from '@/components/SheetHeaderBlock';
 import { SheetTotalsBlock } from '@/components/SheetTotalsBlock';
 import QuotationPaper from '@/components/QuotationPaper';
@@ -418,7 +419,7 @@ export default function EditDocumentPage() {
           setDiscountType(rev.discountType as any);
           setDiscountValue(rev.discountValue);
 
-          const formattedCats = (rev.categories || []).map((c: any) => ({
+          const rawFormattedCats: CategoryInput[] = (rev.categories || []).map((c: any) => ({
             itemCode: c.itemCode,
             name: c.name,
             items: (c.items || []).map((it: any) => ({
@@ -438,6 +439,7 @@ export default function EditDocumentPage() {
               notes: it.notes || '',
             })),
           }));
+          const formattedCats = hydrateCategoriesWithCellStyles(rawFormattedCats, rev.snapshotData);
           setCategories(formattedCats);
           const mappedRows = categoriesToExcelRows(formattedCats);
           setExcelRows(mappedRows);

@@ -1,4 +1,5 @@
 import { ExcelBoqRow, createEmptyExcelRow } from '@/components/ExcelBoqGrid';
+import { RowCellStyles, cleanRowCellStyles } from '@/lib/cellStyles';
 
 export interface MappedBoqItem {
   id?: string;
@@ -15,12 +16,14 @@ export interface MappedBoqItem {
   unitPrice: number;
   amount: number;
   notes: string;
+  cellStyles?: RowCellStyles;
 }
 
 export interface MappedCategory {
   itemCode?: string | null;
   name: string;
   items: MappedBoqItem[];
+  cellStyles?: RowCellStyles;
 }
 
 function parseNum(val: unknown): number {
@@ -59,6 +62,8 @@ function buildBoqItem(
   const unitPrice = Math.round((m + l) * 100) / 100;
   const amount = Math.round((mAmt + lAmt) * 100) / 100;
 
+  const cleanedStyles = cleanRowCellStyles(row.cellStyles);
+
   return {
     itemNo,
     itemCode: itemCode !== undefined ? itemCode : (row.itemCode ?? '').trim(),
@@ -73,6 +78,7 @@ function buildBoqItem(
     unitPrice,
     amount,
     notes: (row.notes || '').trim(),
+    ...(cleanedStyles ? { cellStyles: cleanedStyles } : {}),
   };
 }
 
@@ -142,18 +148,22 @@ export function excelRowsToCategories(rows: ExcelBoqRow[]): MappedCategory[] {
           g.catRow.quantity.trim() !== '')
     );
 
+    const catStyles = g.catRow ? cleanRowCellStyles(g.catRow.cellStyles) : undefined;
+
     if (g.subItems.length === 0 && g.catRow) {
       if (!hasCatValues) {
         return {
           itemCode: catCode,
           name: catName,
           items: [],
+          ...(catStyles ? { cellStyles: catStyles } : {}),
         };
       }
       return {
         itemCode: catCode,
         name: catName,
         items: [buildBoqItem(1, catName, g.catRow, 0, catCode)],
+        ...(catStyles ? { cellStyles: catStyles } : {}),
       };
     }
 
@@ -174,6 +184,7 @@ export function excelRowsToCategories(rows: ExcelBoqRow[]): MappedCategory[] {
       itemCode: catCode,
       name: catName,
       items,
+      ...(catStyles ? { cellStyles: catStyles } : {}),
     };
   });
 }
@@ -183,7 +194,12 @@ export function excelRowsToCategories(rows: ExcelBoqRow[]): MappedCategory[] {
  * for editing inside ExcelBoqGrid.
  */
 export function categoriesToExcelRows(
-  categories: { itemCode?: string | null; name: string; items: Partial<MappedBoqItem>[] }[]
+  categories: {
+    itemCode?: string | null;
+    name: string;
+    cellStyles?: RowCellStyles;
+    items: Partial<MappedBoqItem>[];
+  }[]
 ): ExcelBoqRow[] {
   if (!categories || categories.length === 0) {
     return [createEmptyExcelRow('category', '1'), createEmptyExcelRow('item', '')];
@@ -218,6 +234,8 @@ export function categoriesToExcelRows(
         .filter(Boolean)
         .join('\n');
 
+      const mergedStyles = cleanRowCellStyles(it.cellStyles) || cleanRowCellStyles(cat.cellStyles);
+
       rows.push({
         id: nextId(),
         rowType: 'category',
@@ -228,6 +246,7 @@ export function categoriesToExcelRows(
         materialPrice: it.materialPrice ? String(it.materialPrice) : '',
         laborPrice: it.laborPrice ? String(it.laborPrice) : '',
         notes: it.notes || '',
+        ...(mergedStyles ? { cellStyles: mergedStyles } : {}),
       });
     } else {
       const firstIsSelfHeader =
@@ -237,6 +256,8 @@ export function categoriesToExcelRows(
         items[0].description?.trim() === catTitle;
 
       const headerIt = firstIsSelfHeader ? items[0] : null;
+      const headerStyles =
+        cleanRowCellStyles(headerIt?.cellStyles) || cleanRowCellStyles(cat.cellStyles);
 
       rows.push({
         id: nextId(),
@@ -248,6 +269,7 @@ export function categoriesToExcelRows(
         materialPrice: headerIt?.materialPrice ? String(headerIt.materialPrice) : '',
         laborPrice: headerIt?.laborPrice ? String(headerIt.laborPrice) : '',
         notes: headerIt?.notes || '',
+        ...(headerStyles ? { cellStyles: headerStyles } : {}),
       });
 
       const subItemsList = firstIsSelfHeader ? items.slice(1) : items;
@@ -256,6 +278,7 @@ export function categoriesToExcelRows(
           .filter(Boolean)
           .join('\n');
         const subCode = (it.itemCode ?? '').trim();
+        const subStyles = cleanRowCellStyles(it.cellStyles);
 
         rows.push({
           id: nextId(),
@@ -267,6 +290,7 @@ export function categoriesToExcelRows(
           materialPrice: it.materialPrice ? String(it.materialPrice) : '',
           laborPrice: it.laborPrice ? String(it.laborPrice) : '',
           notes: it.notes || '',
+          ...(subStyles ? { cellStyles: subStyles } : {}),
         });
       }
     }

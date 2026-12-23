@@ -101,6 +101,7 @@ export async function POST(
           vatAmount: sourceRev.vatAmount,
           grandTotal: sourceRev.grandTotal,
           thaiBahtText: sourceRev.thaiBahtText,
+          snapshotData: sourceRev.snapshotData,
           createdById: currentUser.userId,
         },
       });

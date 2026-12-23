@@ -4,6 +4,7 @@ import { getCurrentUser } from '@/lib/auth';
 import { calculateDocumentTotals, thaiBahtText } from '@/lib/calculations';
 import { recordAuditLog } from '@/lib/audit';
 import { parseOptionalDate } from '@/lib/dateUtils';
+import { serializeCategoriesCellStyles } from '@/lib/cellStyles';
 
 export const dynamic = 'force-dynamic';
 
@@ -275,6 +276,9 @@ export async function POST(
           vatAmount: totals.vatAmount,
           grandTotal: finalGrandTotal,
           thaiBahtText: finalThaiBahtText,
+          snapshotData: categories
+            ? serializeCategoriesCellStyles(categoriesToSave)
+            : baseRevision.snapshotData,
           createdById: currentUser.userId,
         },
       });

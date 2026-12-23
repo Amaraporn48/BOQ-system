@@ -1,3 +1,5 @@
+import { RowCellStyles, cleanRowCellStyles } from '@/lib/cellStyles';
+
 export interface PrintableBoqRow {
   key: string;
   type: 'single' | 'category' | 'item';
@@ -16,6 +18,7 @@ export interface PrintableBoqRow {
   laborAmount: number;
   rowTotal: number;
   heightMm: number;
+  cellStyles?: RowCellStyles;
 }
 
 export interface BoqPageSlice {
@@ -136,6 +139,7 @@ export function flattenBoqCategories(categories: any[]): {
         laborAmount: lAmt,
         rowTotal,
         heightMm: estimateRowHeightMm(displayDesc, spec, false),
+        cellStyles: cleanRowCellStyles(it.cellStyles) || cleanRowCellStyles(cat.cellStyles),
       });
       return;
     }
@@ -189,6 +193,7 @@ export function flattenBoqCategories(categories: any[]): {
         laborAmount: lAmt,
         rowTotal,
         heightMm: estimateRowHeightMm(displayDesc, spec, false),
+        cellStyles: cleanRowCellStyles(it.cellStyles) || cleanRowCellStyles(cat.cellStyles),
       });
       subItemsToRender = items.slice(1);
     } else {
@@ -214,6 +219,7 @@ export function flattenBoqCategories(categories: any[]): {
         laborAmount: 0,
         rowTotal: 0,
         heightMm: estimateRowHeightMm(headingText, '', isLongTitle),
+        cellStyles: cleanRowCellStyles(cat.cellStyles),
       });
     }
 
@@ -269,6 +275,7 @@ export function flattenBoqCategories(categories: any[]): {
         laborAmount: lAmt,
         rowTotal,
         heightMm: estimateRowHeightMm(displayDesc, spec, false),
+        cellStyles: cleanRowCellStyles(it.cellStyles),
       });
     });
   });

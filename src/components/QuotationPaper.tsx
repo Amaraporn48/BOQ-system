@@ -3,6 +3,11 @@
 import React from 'react';
 import { parseSitePhotos } from '@/lib/photoUtils';
 import { flattenBoqCategories, paginateBoqRows, PrintableBoqRow } from '@/lib/boqPagination';
+import {
+  CELL_STYLE_COL_KEYS,
+  getCellInlineStyle,
+  hydrateCategoriesWithCellStyles,
+} from '@/lib/cellStyles';
 
 interface QuotationPaperProps {
   document: any;
@@ -37,9 +42,13 @@ export default function QuotationPaper({
     email: 'Technicalwater2015@gmail.com',
   };
 
-  // Flatten categories/items and compute totals (Overhead & Profit included; label shown cleanly without % / rate)
+  // Flatten categories/items (hydrating per-cell colors from snapshotData when present)
+  const hydratedCategories = hydrateCategoriesWithCellStyles(
+    activeRev?.categories || [],
+    activeRev?.snapshotData
+  );
   const { rows: flatRows, totalMaterial, totalLabour, itemsSubtotal } = flattenBoqCategories(
-    activeRev?.categories || []
+    hydratedCategories
   );
 
   const subtotal = itemsSubtotal > 0 ? itemsSubtotal : Number(activeRev?.subtotal) || 0;
@@ -311,34 +320,74 @@ export default function QuotationPaper({
     const fmtPriceCell = (n: number) => (n > 0 ? n.toLocaleString('th-TH') : hasMetrics ? '-' : '');
 
     if (row.type === 'single') {
+      const descFg = row.cellStyles?.description?.fg;
       return (
         <tr key={row.key} className="align-top">
-          <td className="border-x border-black p-1 text-center font-mono align-top">
+          <td
+            style={getCellInlineStyle(row.cellStyles, 'items')}
+            className="border-x border-black p-1 text-center font-mono align-top"
+          >
             {row.itemCode}
           </td>
-          <td className="border-r border-black p-1">
-            <div className="font-semibold text-black whitespace-pre-line">{row.description}</div>
+          <td
+            style={getCellInlineStyle(row.cellStyles, 'description')}
+            className="border-r border-black p-1"
+          >
+            <div
+              className={`font-semibold whitespace-pre-line ${descFg ? '' : 'text-black'}`}
+              style={descFg ? { color: descFg } : undefined}
+            >
+              {row.description}
+            </div>
             {row.specification && (
-              <div className="text-black whitespace-pre-line pl-2 text-[9px] sm:text-[9.5px]">
+              <div
+                className={`whitespace-pre-line pl-2 text-[9px] sm:text-[9.5px] ${descFg ? '' : 'text-black'}`}
+                style={descFg ? { color: descFg } : undefined}
+              >
                 {row.specification}
               </div>
             )}
           </td>
-          <td className="border-r border-black p-1 text-center font-medium">{row.unit}</td>
-          <td className="border-r border-black p-1 text-center font-mono">{row.quantity > 0 ? row.quantity : ''}</td>
-          <td className="border-r border-black p-1 text-right font-mono">
+          <td
+            style={getCellInlineStyle(row.cellStyles, 'unit')}
+            className="border-r border-black p-1 text-center font-medium"
+          >
+            {row.unit}
+          </td>
+          <td
+            style={getCellInlineStyle(row.cellStyles, 'quantity')}
+            className="border-r border-black p-1 text-center font-mono"
+          >
+            {row.quantity > 0 ? row.quantity : ''}
+          </td>
+          <td
+            style={getCellInlineStyle(row.cellStyles, 'materialPrice')}
+            className="border-r border-black p-1 text-right font-mono"
+          >
             {fmtPriceCell(row.materialPrice)}
           </td>
-          <td className="border-r border-black p-1 text-right font-mono">
+          <td
+            style={getCellInlineStyle(row.cellStyles, 'materialAmount')}
+            className="border-r border-black p-1 text-right font-mono"
+          >
             {fmtPriceCell(row.materialAmount)}
           </td>
-          <td className="border-r border-black p-1 text-right font-mono">
+          <td
+            style={getCellInlineStyle(row.cellStyles, 'laborPrice')}
+            className="border-r border-black p-1 text-right font-mono"
+          >
             {fmtPriceCell(row.laborPrice)}
           </td>
-          <td className="border-r border-black p-1 text-right font-mono">
+          <td
+            style={getCellInlineStyle(row.cellStyles, 'laborAmount')}
+            className="border-r border-black p-1 text-right font-mono"
+          >
             {fmtPriceCell(row.laborAmount)}
           </td>
-          <td className="border-r border-black p-1 text-right font-mono font-semibold">
+          <td
+            style={getCellInlineStyle(row.cellStyles, 'total')}
+            className="border-r border-black p-1 text-right font-mono font-semibold"
+          >
             {fmtPriceCell(row.rowTotal)}
           </td>
         </tr>
@@ -347,58 +396,112 @@ export default function QuotationPaper({
 
     if (row.type === 'category') {
       const span = Math.max(1, Math.min(8, row.titleColSpan || (row.isLongTitle ? 8 : 1)));
-      const remainingCols = 8 - span;
+      const remainingColKeys = CELL_STYLE_COL_KEYS.slice(1 + span);
+      const descFg = row.cellStyles?.description?.fg;
       return (
         <tr key={row.key} className="font-bold align-top">
-          <td className="border-x border-black p-1 text-center font-mono">{row.itemCode}</td>
-          <td colSpan={span} className="border-r border-black p-1">
-            <div className="font-bold text-black whitespace-pre-line">{row.description}</div>
+          <td
+            style={getCellInlineStyle(row.cellStyles, 'items')}
+            className="border-x border-black p-1 text-center font-mono"
+          >
+            {row.itemCode}
           </td>
-          {Array.from({ length: remainingCols }).map((_, i) => (
-            <td key={i} className="border-r border-black p-1"></td>
+          <td
+            colSpan={span}
+            style={getCellInlineStyle(row.cellStyles, 'description')}
+            className="border-r border-black p-1"
+          >
+            <div
+              className={`font-bold whitespace-pre-line ${descFg ? '' : 'text-black'}`}
+              style={descFg ? { color: descFg } : undefined}
+            >
+              {row.description}
+            </div>
+          </td>
+          {remainingColKeys.map((colKey) => (
+            <td
+              key={colKey}
+              style={getCellInlineStyle(row.cellStyles, colKey)}
+              className="border-r border-black p-1"
+            ></td>
           ))}
         </tr>
       );
     }
 
+    const descFg = row.cellStyles?.description?.fg;
+    const itemsFg = row.cellStyles?.items?.fg;
     return (
       <tr key={row.key} className="align-top">
-        <td className="border-x border-black p-1 text-center font-mono text-black">
+        <td
+          style={getCellInlineStyle(row.cellStyles, 'items')}
+          className={`border-x border-black p-1 text-center font-mono ${itemsFg ? '' : 'text-black'}`}
+        >
           {row.itemCode}
         </td>
         <td
+          style={getCellInlineStyle(row.cellStyles, 'description')}
           className={`border-r border-black p-1 ${
             row.isSelfSub ? '' : row.hasSubCode ? 'pl-1.5' : 'pl-3'
           }`}
         >
           <div
-            className={`text-black whitespace-pre-line ${
+            className={`whitespace-pre-line ${descFg ? '' : 'text-black'} ${
               row.isSelfSub ? 'font-bold' : 'font-normal'
             }`}
+            style={descFg ? { color: descFg } : undefined}
           >
             {row.description}
           </div>
           {row.specification && (
-            <div className="text-black whitespace-pre-line pl-3 text-[9px] sm:text-[9.5px]">
+            <div
+              className={`whitespace-pre-line pl-3 text-[9px] sm:text-[9.5px] ${descFg ? '' : 'text-black'}`}
+              style={descFg ? { color: descFg } : undefined}
+            >
               {row.specification}
             </div>
           )}
         </td>
-        <td className="border-r border-black p-1 text-center font-medium">{row.unit}</td>
-        <td className="border-r border-black p-1 text-center font-mono">{row.quantity > 0 ? row.quantity : ''}</td>
-        <td className="border-r border-black p-1 text-right font-mono">
+        <td
+          style={getCellInlineStyle(row.cellStyles, 'unit')}
+          className="border-r border-black p-1 text-center font-medium"
+        >
+          {row.unit}
+        </td>
+        <td
+          style={getCellInlineStyle(row.cellStyles, 'quantity')}
+          className="border-r border-black p-1 text-center font-mono"
+        >
+          {row.quantity > 0 ? row.quantity : ''}
+        </td>
+        <td
+          style={getCellInlineStyle(row.cellStyles, 'materialPrice')}
+          className="border-r border-black p-1 text-right font-mono"
+        >
           {fmtPriceCell(row.materialPrice)}
         </td>
-        <td className="border-r border-black p-1 text-right font-mono">
+        <td
+          style={getCellInlineStyle(row.cellStyles, 'materialAmount')}
+          className="border-r border-black p-1 text-right font-mono"
+        >
           {fmtPriceCell(row.materialAmount)}
         </td>
-        <td className="border-r border-black p-1 text-right font-mono">
+        <td
+          style={getCellInlineStyle(row.cellStyles, 'laborPrice')}
+          className="border-r border-black p-1 text-right font-mono"
+        >
           {fmtPriceCell(row.laborPrice)}
         </td>
-        <td className="border-r border-black p-1 text-right font-mono">
+        <td
+          style={getCellInlineStyle(row.cellStyles, 'laborAmount')}
+          className="border-r border-black p-1 text-right font-mono"
+        >
           {fmtPriceCell(row.laborAmount)}
         </td>
-        <td className="border-r border-black p-1 text-right font-mono font-semibold">
+        <td
+          style={getCellInlineStyle(row.cellStyles, 'total')}
+          className="border-r border-black p-1 text-right font-mono font-semibold"
+        >
           {fmtPriceCell(row.rowTotal)}
         </td>
       </tr>

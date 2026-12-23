@@ -6,6 +6,7 @@ import { calculateDocumentTotals } from '@/lib/calculations';
 import { thaiBahtText } from '@/lib/bahttext';
 import { recordAuditLog } from '@/lib/audit';
 import { parseOptionalDate } from '@/lib/dateUtils';
+import { serializeCategoriesCellStyles } from '@/lib/cellStyles';
 
 export const dynamic = 'force-dynamic';
 
@@ -416,6 +417,7 @@ export async function PUT(
         if (executionDuration !== undefined) revData.executionDuration = executionDuration;
         if (warrantyDuration !== undefined) revData.warrantyDuration = warrantyDuration;
         if (hasItems || hasPricing) Object.assign(revData, pricing);
+        if (hasItems) revData.snapshotData = serializeCategoriesCellStyles(itemsInput);
         if (totals) Object.assign(revData, totals);
 
         if (Object.keys(revData).length > 0) {
