@@ -29,6 +29,7 @@ import {
   MapPin,
   X,
   Trash2,
+  FileEdit,
 } from 'lucide-react';
 
 export default function DashboardPage() {
@@ -37,6 +38,8 @@ export default function DashboardPage() {
 
   const [stats, setStats] = useState({
     total: 0,
+    draft: 0,
+    pending: 0,
     inProgress: 0,
     completed: 0,
     totalProjects: 0,
@@ -339,7 +342,7 @@ export default function DashboardPage() {
 
       <div className="p-6 space-y-6">
         {/* Metric Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <Link
             href="/documents"
             className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs flex items-center justify-between hover:border-blue-400 hover:shadow-md transition group"
@@ -353,8 +356,26 @@ export default function DashboardPage() {
                 Quotation &amp; BOQ ในระบบ &rarr;
               </p>
             </div>
-            <div className="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+            <div className="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
               <FileText className="w-6 h-6" />
+            </div>
+          </Link>
+
+          <Link
+            href="/documents?tab=draft"
+            className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs flex items-center justify-between hover:border-slate-400 hover:shadow-md transition group"
+          >
+            <div>
+              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                กำลังจัดทำ (Draft)
+              </p>
+              <p className="text-2xl font-bold text-slate-700 mt-1">{stats.draft ?? 0}</p>
+              <p className="text-[11px] text-slate-600 font-medium mt-0.5 group-hover:underline flex items-center gap-1">
+                ร่าง / ส่งกลับแก้ไข &rarr;
+              </p>
+            </div>
+            <div className="w-12 h-12 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
+              <FileEdit className="w-6 h-6" />
             </div>
           </Link>
 
@@ -366,12 +387,12 @@ export default function DashboardPage() {
               <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
                 รอการอนุมัติ (Pending)
               </p>
-              <p className="text-2xl font-bold text-amber-600 mt-1">{stats.inProgress}</p>
+              <p className="text-2xl font-bold text-amber-600 mt-1">{stats.pending ?? stats.inProgress}</p>
               <p className="text-[11px] text-amber-600 font-medium mt-0.5 group-hover:underline flex items-center gap-1">
                 คลิกดูเอกสารรออนุมัติ &rarr;
               </p>
             </div>
-            <div className="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+            <div className="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
               <Clock className="w-6 h-6" />
             </div>
           </Link>
@@ -389,7 +410,7 @@ export default function DashboardPage() {
                 ฝ่ายบัญชี / พร้อมส่งลูกค้า &rarr;
               </p>
             </div>
-            <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
               <CheckCircle className="w-6 h-6" />
             </div>
           </Link>
