@@ -78,34 +78,49 @@ export async function POST(request: Request) {
     const body = await request.json();
     const { username, password, email, name, role = 'staff' } = body;
 
-    if (!username || !password || !name) {
-      return NextResponse.json({ error: 'กรุณากรอกข้อมูลผู้ใช้ให้ครบถ้วน' }, { status: 400 });
-    }
-
-    const cleanUsername = String(username).trim().replace(/^@/, '');
+    const rawUsername = username ? String(username).trim().replace(/^@/, '') : '';
     const cleanEmail = email && String(email).trim() ? String(email).trim() : null;
 
-    const existing = await prisma.user.findFirst({
-      where: {
-        OR: cleanEmail
-          ? [
-              { username: { equals: cleanUsername, mode: 'insensitive' } },
-              { email: { equals: cleanEmail, mode: 'insensitive' } },
-            ]
-          : [{ username: { equals: cleanUsername, mode: 'insensitive' } }],
-      },
-    });
-
-    if (existing) {
+    if (!password || !name || (!rawUsername && !cleanEmail)) {
       return NextResponse.json(
-        {
-          error:
-            existing.username.toLowerCase() === cleanUsername.toLowerCase()
-              ? 'ชื่อผู้ใช้ (Username) นี้มีอยู่ในระบบแล้ว'
-              : 'อีเมลนี้มีอยู่ในระบบแล้ว',
-        },
+        { error: 'กรุณากรอกชื่อ-นามสกุล รหัสผ่าน และอีเมลหรือชื่อผู้ใช้งานอย่างน้อย 1 ช่อง' },
         { status: 400 }
       );
+    }
+
+    // Check email uniqueness first if email was provided
+    if (cleanEmail) {
+      const existingEmail = await prisma.user.findFirst({
+        where: { email: { equals: cleanEmail, mode: 'insensitive' } },
+      });
+      if (existingEmail) {
+        return NextResponse.json({ error: 'อีเมลนี้มีอยู่ในระบบแล้ว' }, { status: 400 });
+      }
+    }
+
+    // Resolve username: use provided username, or auto-generate unique username from email prefix
+    let cleanUsername = rawUsername;
+    if (cleanUsername) {
+      const existingUsername = await prisma.user.findFirst({
+        where: { username: { equals: cleanUsername, mode: 'insensitive' } },
+      });
+      if (existingUsername) {
+        return NextResponse.json({ error: 'ชื่อผู้ใช้ (Username) นี้มีอยู่ในระบบแล้ว' }, { status: 400 });
+      }
+    } else if (cleanEmail) {
+      const emailLocal = cleanEmail.split('@')[0] || 'user';
+      const base = emailLocal.replace(/[^a-zA-Z0-9._-]/g, '').toLowerCase() || 'user';
+      let candidate = base;
+      let suffix = 2;
+      while (
+        await prisma.user.findFirst({
+          where: { username: { equals: candidate, mode: 'insensitive' } },
+          select: { id: true },
+        })
+      ) {
+        candidate = `${base}${suffix++}`;
+      }
+      cleanUsername = candidate;
     }
 
     const cleanPassword = String(password).trim();

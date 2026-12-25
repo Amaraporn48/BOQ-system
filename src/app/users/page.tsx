@@ -154,14 +154,21 @@ export default function UsersPage() {
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!username || !password || !name) return;
+    if (!name.trim() || !password.trim()) {
+      alert('กรุณากรอกชื่อ-นามสกุล และรหัสผ่าน');
+      return;
+    }
+    if (!username.trim() && !email.trim()) {
+      alert('กรุณากรอกอีเมล หรือ ชื่อผู้ใช้งาน (Username) อย่างน้อย 1 ช่อง');
+      return;
+    }
     setSaving(true);
     try {
       const res = await fetch('/api/users', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          username: username.trim(),
+          username: username.trim() || undefined,
           email: email.trim() || null,
           password: password.trim(),
           name: name.trim(),
@@ -172,8 +179,10 @@ export default function UsersPage() {
       if (res.ok && data.success) {
         setShowModal(false);
         setUsername('');
+        setEmail('');
         setPassword('');
         setName('');
+        setRole('staff');
         loadUsers();
       } else {
         alert(data.error || 'เกิดข้อผิดพลาดในการสร้างผู้ใช้งาน');
@@ -714,44 +723,48 @@ export default function UsersPage() {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 space-y-2.5">
+                <div className="text-[11px] font-semibold text-slate-600">
+                  ข้อมูลสำหรับเข้าสู่ระบบ <span className="text-rose-500">*</span>{' '}
+                  <span className="font-normal text-slate-500">(กรอกอีเมล หรือ Username อย่างน้อย 1 ช่อง)</span>
+                </div>
                 <div>
                   <label className="block font-semibold text-slate-700 mb-1">
-                    ชื่อผู้ใช้งาน (Username) <span className="text-rose-500">*</span>
+                    อีเมล (Email)
                   </label>
                   <input
-                    type="text"
-                    required
-                    value={username}
-                    onChange={(e) => setUsername(e.target.value)}
-                    placeholder="เช่น somsak_j"
-                    className="w-full border border-slate-300 rounded p-2"
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="เช่น somsak@company.com"
+                    className="w-full border border-slate-300 rounded p-2 bg-white"
                   />
                 </div>
                 <div>
                   <label className="block font-semibold text-slate-700 mb-1">
-                    รหัสผ่าน <span className="text-rose-500">*</span>
+                    ชื่อผู้ใช้งาน (Username){' '}
+                    <span className="text-slate-400 font-normal">(เว้นว่างได้หากกรอกอีเมลแล้ว)</span>
                   </label>
                   <input
-                    type="password"
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="รหัสผ่านเริ่มต้น..."
-                    className="w-full border border-slate-300 rounded p-2"
+                    type="text"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    placeholder="เช่น somsak_j (ระบบสร้างอัตโนมัติจากอีเมลได้)"
+                    className="w-full border border-slate-300 rounded p-2 bg-white"
                   />
                 </div>
               </div>
 
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">
-                  อีเมล (Email) <span className="text-slate-400 font-normal">(ใช้เข้าสู่ระบบได้)</span>
+                  รหัสผ่าน <span className="text-rose-500">*</span>
                 </label>
                 <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="เช่น somsak@company.com"
+                  type="password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="รหัสผ่านเริ่มต้น..."
                   className="w-full border border-slate-300 rounded p-2"
                 />
               </div>
