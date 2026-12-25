@@ -20,24 +20,45 @@ export async function GET() {
 
     const isAdmin = isAdminRole(currentUser.role);
 
-    const rawUsers = await prisma.user.findMany({
-      orderBy: { createdAt: 'desc' },
-      select: {
-        id: true,
-        username: true,
-        email: true,
-        name: true,
-        role: true,
-        isActive: true,
-        createdAt: true,
-        passwordEncrypted: isAdmin,
-        _count: { select: { createdDocuments: true } },
-      },
-    });
+    const [rawUsers, latestLogins] = await Promise.all([
+      prisma.user.findMany({
+        orderBy: { createdAt: 'desc' },
+        select: {
+          id: true,
+          username: true,
+          email: true,
+          name: true,
+          role: true,
+          isActive: true,
+          createdAt: true,
+          passwordEncrypted: isAdmin,
+          _count: { select: { createdDocuments: true } },
+        },
+      }),
+      isAdmin
+        ? prisma.auditLog.groupBy({
+            by: ['userId'],
+            where: { action: 'LOGIN' },
+            _max: { createdAt: true },
+          })
+        : Promise.resolve([] as { userId: string; _max: { createdAt: Date | null } }[]),
+    ]);
+
+    const lastLoginMap = new Map<string, string>();
+    for (const row of latestLogins) {
+      if (row._max.createdAt) {
+        lastLoginMap.set(row.userId, row._max.createdAt.toISOString());
+      }
+    }
 
     const users = rawUsers.map(({ passwordEncrypted, ...u }) => ({
       ...u,
-      ...(isAdmin ? { password: decryptPassword(passwordEncrypted) } : {}),
+      ...(isAdmin
+        ? {
+            password: decryptPassword(passwordEncrypted),
+            lastLoginAt: lastLoginMap.get(u.id) || null,
+          }
+        : {}),
     }));
 
     return NextResponse.json({ users });
@@ -67,14 +88,22 @@ export async function POST(request: Request) {
     const existing = await prisma.user.findFirst({
       where: {
         OR: cleanEmail
-          ? [{ username: cleanUsername }, { email: cleanEmail }]
-          : [{ username: cleanUsername }],
+          ? [
+              { username: { equals: cleanUsername, mode: 'insensitive' } },
+              { email: { equals: cleanEmail, mode: 'insensitive' } },
+            ]
+          : [{ username: { equals: cleanUsername, mode: 'insensitive' } }],
       },
     });
 
     if (existing) {
       return NextResponse.json(
-        { error: existing.username === cleanUsername ? 'ชื่อผู้ใช้ (Username) นี้มีอยู่ในระบบแล้ว' : 'อีเมลนี้มีอยู่ในระบบแล้ว' },
+        {
+          error:
+            existing.username.toLowerCase() === cleanUsername.toLowerCase()
+              ? 'ชื่อผู้ใช้ (Username) นี้มีอยู่ในระบบแล้ว'
+              : 'อีเมลนี้มีอยู่ในระบบแล้ว',
+        },
         { status: 400 }
       );
     }
@@ -170,7 +199,7 @@ export async function PUT(request: Request) {
       if (cleanEmail) {
         const existingEmail = await prisma.user.findFirst({
           where: {
-            email: cleanEmail,
+            email: { equals: cleanEmail, mode: 'insensitive' },
             NOT: { id },
           },
         });
