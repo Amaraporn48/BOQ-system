@@ -56,6 +56,25 @@ body {
   .overflow-x-auto {
     -webkit-overflow-scrolling: touch;
   }
+
+  /* Fix iOS Safari <input type="date"> overflowing past card borders & collapsing when empty */
+  input[type="date"],
+  input[type="time"],
+  input[type="datetime-local"] {
+    display: block;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    -webkit-appearance: none;
+    appearance: none;
+    min-height: 30px;
+  }
+
+  input[type="date"]::-webkit-date-and-time-value,
+  input[type="time"]::-webkit-date-and-time-value,
+  input[type="datetime-local"]::-webkit-date-and-time-value {
+    text-align: left;
+  }
 }
 
 /* Print specific rules for high quality PDF output */
