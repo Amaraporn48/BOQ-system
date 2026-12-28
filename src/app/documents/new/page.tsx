@@ -1131,10 +1131,7 @@ function NewDocumentForm() {
           </div>
 
           {creationMode === 'table' && sheetView === 'preview' && (
-            <div className="bg-slate-200/70 p-2 sm:p-4 overflow-x-auto" data-testid="sheet-paper-preview">
-              <div className="sm:hidden text-[11px] text-slate-600 text-center mb-2 font-medium">
-                เลื่อนซ้าย-ขวา หรือจีบนิ้วซูมเพื่อดูเอกสารขนาด A4
-              </div>
+            <div className="bg-slate-200/70 p-2 sm:p-4" data-testid="sheet-paper-preview">
               <QuotationPaper
                 document={previewDocument}
                 activeRev={previewRevision}

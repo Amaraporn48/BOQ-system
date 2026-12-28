@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { parseSitePhotoPages } from '@/lib/photoUtils';
 import { flattenBoqCategories, paginateBoqRows, PrintableBoqRow } from '@/lib/boqPagination';
 import {
@@ -32,6 +32,41 @@ export default function QuotationPaper({
   activeRev,
   company: customCompany,
 }: QuotationPaperProps) {
+  const outerRef = useRef<HTMLDivElement | null>(null);
+  const innerRef = useRef<HTMLDivElement | null>(null);
+  const [fitScale, setFitScale] = useState(1);
+  const [innerHeight, setInnerHeight] = useState<number | null>(null);
+  const [zoomMode, setZoomMode] = useState<'fit' | 'actual'>('fit');
+
+  useEffect(() => {
+    const outer = outerRef.current;
+    const inner = innerRef.current;
+    if (!outer || !inner) return;
+
+    const updateMetrics = () => {
+      const availableW = outer.clientWidth;
+      const contentW = inner.scrollWidth || 794;
+      const contentH = inner.scrollHeight;
+      if (availableW > 0 && contentW > 0) {
+        const nextScale = Math.min(1, availableW / contentW);
+        setFitScale(nextScale);
+      }
+      if (contentH > 0) {
+        setInnerHeight(contentH);
+      }
+    };
+
+    updateMetrics();
+    const ro = new ResizeObserver(updateMetrics);
+    ro.observe(outer);
+    ro.observe(inner);
+    window.addEventListener('resize', updateMetrics);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', updateMetrics);
+    };
+  }, [document, activeRev]);
+
   if (!document || !activeRev) return null;
 
   const company = customCompany || {
@@ -504,8 +539,59 @@ export default function QuotationPaper({
     );
   };
 
+  const isScaled = fitScale < 0.99 && zoomMode === 'fit';
+
   return (
-    <div className="w-full flex flex-col items-start md:items-center gap-6 print:gap-0 print:items-center">
+    <div className="w-full flex flex-col items-center">
+      {/* Mobile / narrow-screen Fit-to-Width vs 100% zoom toggle */}
+      {fitScale < 0.99 && (
+        <div className="no-print w-full flex items-center justify-between gap-2 mb-2 px-1">
+          <span className="text-[11px] text-slate-500 font-medium">
+            {zoomMode === 'fit' ? 'แสดงเต็มใบพอดีจอ (จีบนิ้วซูมได้)' : 'ขนาดจริง 100% (เลื่อนซ้าย-ขวาได้)'}
+          </span>
+          <div className="inline-flex items-center bg-white border border-slate-300 rounded-lg p-0.5 text-[11px] font-semibold shadow-2xs shrink-0">
+            <button
+              type="button"
+              onClick={() => setZoomMode('fit')}
+              className={`px-2.5 py-1 rounded-md transition ${
+                zoomMode === 'fit' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              เห็นทั้งใบ
+            </button>
+            <button
+              type="button"
+              onClick={() => setZoomMode('actual')}
+              className={`px-2.5 py-1 rounded-md transition ${
+                zoomMode === 'actual' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              ขนาดจริง 100%
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div
+        ref={outerRef}
+        className={`a4-scale-outer w-full ${
+          isScaled ? 'overflow-hidden' : 'overflow-x-auto'
+        } print:overflow-visible`}
+        style={isScaled && innerHeight ? { height: `${Math.ceil(innerHeight * fitScale)}px` } : undefined}
+      >
+        <div
+          ref={innerRef}
+          className="a4-scale-inner flex flex-col items-start md:items-center gap-6 print:gap-0 print:items-center"
+          style={
+            isScaled
+              ? {
+                  width: '210mm',
+                  transform: `scale(${fitScale})`,
+                  transformOrigin: 'top left',
+                }
+              : undefined
+          }
+        >
       {/* BOQ Quotation Pages (auto-paginated across 1 or more A4 sheets) */}
       {boqPages.map((pageSlice, pageIdx) => {
         const pageNumber = pageIdx + 1;
@@ -857,6 +943,8 @@ export default function QuotationPaper({
           </div>
         );
       })}
+        </div>
+      </div>
     </div>
   );
 }

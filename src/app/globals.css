@@ -110,6 +110,16 @@ body {
     display: block !important;
   }
 
+  .a4-scale-outer {
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  .a4-scale-inner {
+    transform: none !important;
+    width: 100% !important;
+  }
+
   .print-sheet {
     box-shadow: none !important;
     margin: 0 auto !important;
