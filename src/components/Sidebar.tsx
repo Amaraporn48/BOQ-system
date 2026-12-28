@@ -196,6 +196,7 @@ export function Sidebar() {
           id: user.id,
           name: profileName.trim(),
           username: profileUsername.trim(),
+          email: profileEmail.trim() || null,
           password: profilePassword.trim() || undefined,
           currentPassword: profileCurrentPassword.trim() || undefined,
         }),
@@ -545,6 +546,20 @@ export function Sidebar() {
                     className="w-full pl-7 pr-3 py-2 border border-slate-300 rounded-lg text-xs font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
                   />
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  อีเมล (Email){' '}
+                  <span className="text-slate-400 font-normal">(ใช้เข้าสู่ระบบแทน Username ได้)</span>
+                </label>
+                <input
+                  type="email"
+                  value={profileEmail}
+                  onChange={(e) => setProfileEmail(e.target.value)}
+                  placeholder="เช่น somchai@company.com"
+                  className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white placeholder:text-slate-400"
+                />
               </div>
 
               <div className="border-t border-slate-100 pt-3">
