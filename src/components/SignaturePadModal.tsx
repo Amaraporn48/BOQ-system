@@ -128,8 +128,8 @@ export function SignaturePadModal({
           return;
         }
 
-        if (blob.size > 4 * 1024 * 1024) {
-          alert('ขนาดรูปลายเซ็นใหญ่เกิน 4 MB');
+        if (blob.size > 20 * 1024 * 1024) {
+          alert('ขนาดรูปลายเซ็นใหญ่เกิน 20 MB');
           setSaving(false);
           return;
         }
@@ -143,7 +143,7 @@ export function SignaturePadModal({
         });
 
         if (res.status === 413) {
-          alert('ไฟล์รูปลายเซ็นมีขนาดใหญ่เกินกว่าที่เซิร์ฟเวอร์รองรับ (ไม่เกิน 4 MB)');
+          alert('ไฟล์รูปลายเซ็นมีขนาดใหญ่เกินกว่าที่เซิร์ฟเวอร์รองรับ (ไม่เกิน 20 MB)');
           setSaving(false);
           return;
         }

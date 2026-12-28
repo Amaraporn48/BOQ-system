@@ -7,6 +7,7 @@ import { Header } from '@/components/Header';
 import { calculateDocumentTotals } from '@/lib/calculations';
 import { serializeSitePhotoPages, SitePhotoPage } from '@/lib/photoUtils';
 import { PhotoPageBoard } from '@/components/PhotoPageBoard';
+import { MAX_UPLOAD_BYTES, MAX_UPLOAD_MB, compressImageForUpload } from '@/lib/imageUpload';
 import {
   FileText,
   Plus,
@@ -113,19 +114,20 @@ function NewDocumentForm() {
     file: File,
     onSuccess: (url: string) => void
   ) => {
-    if (file.size > 4 * 1024 * 1024) {
-      alert(`ไฟล์ "${file.name}" มีขนาดเกิน 4 MB กรุณาเลือกไฟล์ที่มีขนาดไม่เกิน 4 MB`);
+    if (file.size > MAX_UPLOAD_BYTES) {
+      alert(`ไฟล์ "${file.name}" มีขนาดเกิน ${MAX_UPLOAD_MB} MB กรุณาเลือกไฟล์ที่มีขนาดไม่เกิน ${MAX_UPLOAD_MB} MB`);
       return;
     }
     try {
+      const preparedFile = await compressImageForUpload(file);
       const formData = new FormData();
-      formData.append('file', file);
+      formData.append('file', preparedFile);
       const res = await fetch('/api/upload', {
         method: 'POST',
         body: formData,
       });
       if (res.status === 413) {
-        alert('ไฟล์มีขนาดใหญ่เกินกว่าที่เซิร์ฟเวอร์รองรับ (ขนาดสูงสุดไม่เกิน 4 MB)');
+        alert(`ไฟล์มีขนาดใหญ่เกินกว่าที่เซิร์ฟเวอร์รองรับ (ขนาดสูงสุดไม่เกิน ${MAX_UPLOAD_MB} MB)`);
         return;
       }
       const data = await res.json();
@@ -188,22 +190,23 @@ function NewDocumentForm() {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (file.size > 4 * 1024 * 1024) {
-      alert(`ไฟล์ "${file.name}" มีขนาดเกิน 4 MB กรุณาเลือกไฟล์ที่มีขนาดไม่เกิน 4 MB`);
+    if (file.size > MAX_UPLOAD_BYTES) {
+      alert(`ไฟล์ "${file.name}" มีขนาดเกิน ${MAX_UPLOAD_MB} MB กรุณาเลือกไฟล์ที่มีขนาดไม่เกิน ${MAX_UPLOAD_MB} MB`);
       e.target.value = '';
       return;
     }
 
     setUploadingAttachment(true);
     try {
+      const preparedFile = await compressImageForUpload(file);
       const formData = new FormData();
-      formData.append('file', file);
+      formData.append('file', preparedFile);
       const res = await fetch('/api/upload', {
         method: 'POST',
         body: formData,
       });
       if (res.status === 413) {
-        alert('ไฟล์มีขนาดใหญ่เกินกว่าที่เซิร์ฟเวอร์รองรับ (ขนาดสูงสุดไม่เกิน 4 MB)');
+        alert(`ไฟล์มีขนาดใหญ่เกินกว่าที่เซิร์ฟเวอร์รองรับ (ขนาดสูงสุดไม่เกิน ${MAX_UPLOAD_MB} MB)`);
         return;
       }
       const data = await res.json();
@@ -1167,7 +1170,7 @@ function NewDocumentForm() {
                   </span>
                 </h3>
                 <p className="text-xs text-slate-500">
-                  แนบไฟล์สัญญาเดิม ใบเสนอราคาเก่า หรือสเปกอ้างอิง เพื่อเก็บเป็นหลักฐานคู่กับเอกสารนี้ (ขนาดไฟล์ไม่เกิน 4 MB)
+                  แนบไฟล์สัญญาเดิม ใบเสนอราคาเก่า หรือสเปกอ้างอิง เพื่อเก็บเป็นหลักฐานคู่กับเอกสารนี้ (ขนาดไฟล์ไม่เกิน 20 MB)
                 </p>
               </div>
             </div>
@@ -1180,7 +1183,7 @@ function NewDocumentForm() {
                     ? 'กำลังอัปโหลด...'
                     : attachmentUrl
                     ? 'เปลี่ยนไฟล์แนบ'
-                    : '+ แนบไฟล์ต้นฉบับ (PDF / Excel / Word / ภาพ ขนาดไม่เกิน 4 MB)'}
+                    : '+ แนบไฟล์ต้นฉบับ (PDF / Excel / Word / ภาพ ขนาดไม่เกิน 20 MB)'}
                 </span>
                 <input
                   type="file"

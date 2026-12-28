@@ -11,6 +11,7 @@ import {
   LayoutGrid,
 } from 'lucide-react';
 import { SitePhotoItem, SitePhotoPage } from '@/lib/photoUtils';
+import { MAX_UPLOAD_BYTES, MAX_UPLOAD_MB, compressImageForUpload } from '@/lib/imageUpload';
 import { PhotoMarkupModal } from './PhotoMarkupModal';
 
 export type PhotoPageLayout = 1 | 2 | 3 | 4 | 6;
@@ -79,14 +80,15 @@ export function PhotoPageBoard({
       });
     }
 
+    const preparedFile = await compressImageForUpload(file);
     const formData = new FormData();
-    formData.append('file', file);
+    formData.append('file', preparedFile);
     const res = await fetch('/api/upload', {
       method: 'POST',
       body: formData,
     });
     if (res.status === 413) {
-      alert(`ไฟล์ "${file.name}" มีขนาดใหญ่เกินกว่าที่เซิร์ฟเวอร์รองรับ (ไม่เกิน 4 MB)`);
+      alert(`ไฟล์ "${file.name}" มีขนาดใหญ่เกินกว่าที่เซิร์ฟเวอร์รองรับ (ไม่เกิน ${MAX_UPLOAD_MB} MB)`);
       return null;
     }
     const data = await res.json();
@@ -103,8 +105,8 @@ export function PhotoPageBoard({
     if (files.length === 0) return;
 
     for (const file of files) {
-      if (file.size > 4 * 1024 * 1024) {
-        alert(`ไฟล์รูปภาพ "${file.name}" มีขนาดเกิน 4 MB กรุณาเลือกรูปภาพขนาดไม่เกิน 4 MB`);
+      if (file.size > MAX_UPLOAD_BYTES) {
+        alert(`ไฟล์รูปภาพ "${file.name}" มีขนาดเกิน ${MAX_UPLOAD_MB} MB กรุณาเลือกรูปภาพขนาดไม่เกิน ${MAX_UPLOAD_MB} MB`);
         return;
       }
     }
@@ -356,7 +358,7 @@ export function PhotoPageBoard({
 
           {totalPhotos === 0 && (
             <span className="text-[11px] text-slate-400">
-              รองรับไฟล์ JPG, PNG, WebP แนบได้หลายรูปพร้อมกัน (ขนาดไฟล์ละไม่เกิน 4 MB) เพื่อแสดงในใบเสนอราคาและเอกสารแนบ
+              รองรับไฟล์ JPG, PNG, WebP แนบได้หลายรูปพร้อมกัน (ขนาดไฟล์ละไม่เกิน {MAX_UPLOAD_MB} MB • ย่อขนาดอัตโนมัติ) เพื่อแสดงในใบเสนอราคาและเอกสารแนบ
             </span>
           )}
         </div>

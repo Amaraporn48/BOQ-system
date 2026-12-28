@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { InternalReferenceItem, serializeInternalReferences } from '@/lib/referenceUtils';
+import { MAX_UPLOAD_BYTES, MAX_UPLOAD_MB, compressImageForUpload } from '@/lib/imageUpload';
 import {
   StickyNote,
   ImagePlus,
@@ -131,8 +132,8 @@ export function InternalReferencePanel({
     if (validFiles.length === 0) return;
 
     for (const file of validFiles) {
-      if (file.size > 4 * 1024 * 1024) {
-        alert(`ไฟล์รูป "${file.name}" มีขนาดเกิน 4 MB กรุณาย่อขนาดก่อนอัปโหลด`);
+      if (file.size > MAX_UPLOAD_BYTES) {
+        alert(`ไฟล์รูป "${file.name}" มีขนาดเกิน ${MAX_UPLOAD_MB} MB กรุณาย่อขนาดก่อนอัปโหลด`);
         return;
       }
     }
@@ -141,12 +142,13 @@ export function InternalReferencePanel({
     try {
       const uploaded: InternalReferenceItem[] = [];
       for (const file of validFiles) {
+        const preparedFile = await compressImageForUpload(file);
         const formData = new FormData();
         const fileName =
-          file.name && /\.[a-z0-9]+$/i.test(file.name)
-            ? file.name
+          preparedFile.name && /\.[a-z0-9]+$/i.test(preparedFile.name)
+            ? preparedFile.name
             : `clipboard-${Date.now()}.png`;
-        formData.append('file', file, fileName);
+        formData.append('file', preparedFile, fileName);
         formData.append('prefix', 'ref');
 
         const res = await fetch('/api/upload', { method: 'POST', body: formData });
@@ -291,7 +293,7 @@ export function InternalReferencePanel({
                       วางรูปแชท LINE ได้เลย
                     </div>
                     <p className="text-[10.5px] text-slate-400 mt-0.5">
-                      หรือคลิกเลือกรูป / ลากไฟล์มาวาง (ไม่เกิน 4 MB)
+                      หรือคลิกเลือกรูป / ลากไฟล์มาวาง (ไม่เกิน {MAX_UPLOAD_MB} MB)
                     </p>
                   </>
                 )}

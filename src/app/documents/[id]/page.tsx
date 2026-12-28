@@ -7,6 +7,7 @@ import { useAuth } from '@/context/AuthContext';
 import { Header } from '@/components/Header';
 import { StatusBadge, DocTypeBadge, RevisionBadge } from '@/components/StatusBadge';
 import { parseSitePhotos, serializeSitePhotos } from '@/lib/photoUtils';
+import { MAX_UPLOAD_BYTES, MAX_UPLOAD_MB, compressImageForUpload } from '@/lib/imageUpload';
 import QuotationPaper from '@/components/QuotationPaper';
 import { InternalReferencePanel } from '@/components/InternalReferencePanel';
 import {
@@ -99,8 +100,8 @@ export default function DocumentDetailPage() {
     if (files.length === 0) return;
 
     for (const file of files) {
-      if (file.size > 4 * 1024 * 1024) {
-        alert(`ไฟล์รูปภาพ "${file.name}" มีขนาดเกิน 4 MB กรุณาเลือกรูปภาพขนาดไม่เกิน 4 MB`);
+      if (file.size > MAX_UPLOAD_BYTES) {
+        alert(`ไฟล์รูปภาพ "${file.name}" มีขนาดเกิน ${MAX_UPLOAD_MB} MB กรุณาเลือกรูปภาพขนาดไม่เกิน ${MAX_UPLOAD_MB} MB`);
         e.target.value = '';
         return;
       }
@@ -110,14 +111,15 @@ export default function DocumentDetailPage() {
     try {
       const uploadedUrls: string[] = [];
       for (const file of files) {
+        const preparedFile = await compressImageForUpload(file);
         const formData = new FormData();
-        formData.append('file', file);
+        formData.append('file', preparedFile);
         const res = await fetch('/api/upload', {
           method: 'POST',
           body: formData,
         });
         if (res.status === 413) {
-          alert(`ไฟล์ "${file.name}" มีขนาดใหญ่เกินกว่าที่เซิร์ฟเวอร์รองรับ (ไม่เกิน 4 MB)`);
+          alert(`ไฟล์ "${file.name}" มีขนาดใหญ่เกินกว่าที่เซิร์ฟเวอร์รองรับ (ไม่เกิน ${MAX_UPLOAD_MB} MB)`);
           continue;
         }
         const data = await res.json();
@@ -254,22 +256,23 @@ export default function DocumentDetailPage() {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (file.size > 4 * 1024 * 1024) {
-      alert(`ไฟล์ "${file.name}" มีขนาดเกิน 4 MB กรุณาเลือกไฟล์ที่มีขนาดไม่เกิน 4 MB`);
+    if (file.size > MAX_UPLOAD_BYTES) {
+      alert(`ไฟล์ "${file.name}" มีขนาดเกิน ${MAX_UPLOAD_MB} MB กรุณาเลือกไฟล์ที่มีขนาดไม่เกิน ${MAX_UPLOAD_MB} MB`);
       e.target.value = '';
       return;
     }
 
     setUploadingAttachment(true);
     try {
+      const preparedFile = await compressImageForUpload(file);
       const formData = new FormData();
-      formData.append('file', file);
+      formData.append('file', preparedFile);
       const res = await fetch('/api/upload', {
         method: 'POST',
         body: formData,
       });
       if (res.status === 413) {
-        alert('ไฟล์มีขนาดใหญ่เกินกว่าที่เซิร์ฟเวอร์รองรับ (ขนาดสูงสุดไม่เกิน 4 MB)');
+        alert(`ไฟล์มีขนาดใหญ่เกินกว่าที่เซิร์ฟเวอร์รองรับ (ขนาดสูงสุดไม่เกิน ${MAX_UPLOAD_MB} MB)`);
         return;
       }
       const data = await res.json();

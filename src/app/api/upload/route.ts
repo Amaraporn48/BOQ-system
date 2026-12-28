@@ -6,7 +6,7 @@ import { getCurrentUser } from '@/lib/auth';
 import { put } from '@vercel/blob';
 
 export const dynamic = 'force-dynamic';
-const MAX_UPLOAD_BYTES = 4 * 1024 * 1024; // 4 MB (fits within Vercel serverless body limit)
+const MAX_UPLOAD_BYTES = 20 * 1024 * 1024; // 20 MB
 
 function getMimeType(filename: string): string {
   const ext = path.extname(filename).toLowerCase();
@@ -46,7 +46,7 @@ export async function POST(request: Request) {
     }
     if (file.size > MAX_UPLOAD_BYTES) {
       return NextResponse.json(
-        { error: 'ไฟล์มีขนาดใหญ่เกิน 4 MB กรุณาย่อขนาดไฟล์ก่อนอัปโหลด' },
+        { error: 'ไฟล์มีขนาดใหญ่เกิน 20 MB กรุณาย่อขนาดไฟล์ก่อนอัปโหลด' },
         { status: 400 }
       );
     }
