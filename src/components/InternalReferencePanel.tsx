@@ -207,9 +207,20 @@ export function InternalReferencePanel({
 
   return (
     <>
-      <aside className="no-print w-full xl:w-[340px] shrink-0 bg-white rounded-xl border border-slate-300 shadow-xs overflow-hidden xl:sticky xl:top-20">
+      <div
+        onClick={() => onClose?.()}
+        className="no-print fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] flex items-end sm:items-stretch sm:justify-end xl:static xl:inset-auto xl:z-auto xl:bg-transparent xl:backdrop-blur-none xl:block xl:w-[340px] xl:shrink-0"
+      >
+      <aside
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-h-[85vh] sm:max-h-none sm:h-full sm:w-[380px] xl:w-[340px] xl:h-auto shrink-0 bg-white rounded-t-2xl sm:rounded-t-none sm:rounded-l-2xl xl:rounded-xl border border-slate-300 shadow-2xl xl:shadow-xs overflow-hidden flex flex-col xl:sticky xl:top-20"
+      >
+        {/* Mobile grab handle */}
+        <div className="sm:hidden flex justify-center pt-2 pb-0.5 bg-[#f3f6f4]">
+          <div className="w-10 h-1 rounded-full bg-slate-300" />
+        </div>
         {/* Header */}
-        <div className="px-4 py-3 bg-[#f3f6f4] border-b border-slate-200 flex items-center justify-between gap-2">
+        <div className="px-4 py-3 bg-[#f3f6f4] border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
             <StickyNote className="w-4 h-4 text-slate-700 shrink-0" />
             <div className="min-w-0">
@@ -250,7 +261,7 @@ export function InternalReferencePanel({
           )}
         </div>
 
-        <div className="p-4 space-y-3.5">
+        <div className="p-4 space-y-3.5 overflow-y-auto flex-1 xl:overflow-visible">
           {/* Add Controls: Paste/Upload Image + Add Note Box */}
           {!readOnly && (
             <div className="space-y-2">
@@ -574,12 +585,13 @@ export function InternalReferencePanel({
           )}
         </div>
       </aside>
+      </div>
 
       {/* Fullscreen Lightbox */}
       {zoomedImage && zoomedImage.url && (
         <div
           onClick={() => setZoomedImage(null)}
-          className="fixed inset-0 z-50 bg-slate-950/80 flex items-center justify-center p-6 cursor-zoom-out"
+          className="fixed inset-0 z-[60] bg-slate-950/80 flex items-center justify-center p-4 sm:p-6 cursor-zoom-out"
         >
           <div
             onClick={(e) => e.stopPropagation()}
