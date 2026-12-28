@@ -284,7 +284,7 @@ export default function ProjectsPage() {
         }
       />
 
-      <div className="p-6 space-y-4">
+      <div className="p-3 sm:p-5 lg:p-6 space-y-4">
         {/* Filter Bar */}
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs space-y-3">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
@@ -690,7 +690,7 @@ export default function ProjectsPage() {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold text-slate-700 mb-1">รหัสโครงการ</label>
                   <input
@@ -776,7 +776,7 @@ export default function ProjectsPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold text-slate-700 mb-1">ผู้ประสานงาน</label>
                   <input

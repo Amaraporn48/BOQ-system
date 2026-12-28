@@ -306,10 +306,10 @@ export default function UsersPage() {
         }
       />
 
-      <div className="p-6 space-y-4">
+      <div className="p-3 sm:p-5 lg:p-6 space-y-4">
         {/* Tabs (Admin / Admin Project can view Login History) */}
         {isAdminRole(user.role) && (
-          <div className="flex flex-wrap items-center gap-2 border-b border-slate-200">
+          <div className="flex items-center gap-1 sm:gap-2 border-b border-slate-200 overflow-x-auto scrollbar-hide whitespace-nowrap">
             <button
               type="button"
               onClick={() => setActiveTab('list')}
@@ -719,7 +719,7 @@ export default function UsersPage() {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold text-slate-700 mb-1">
                     ชื่อผู้ใช้งาน (Username) <span className="text-rose-500">*</span>

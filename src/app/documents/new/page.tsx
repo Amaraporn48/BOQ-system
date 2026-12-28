@@ -963,7 +963,7 @@ function NewDocumentForm() {
         }
       />
 
-      <div className={`p-6 mx-auto w-full space-y-6 ${showRefPanel && sheetView === 'edit' ? 'max-w-[1600px]' : 'max-w-7xl'}`}>
+      <div className={`p-3 sm:p-5 lg:p-6 mx-auto w-full space-y-4 sm:space-y-6 ${showRefPanel && sheetView === 'edit' ? 'max-w-[1600px]' : 'max-w-7xl'}`}>
         <div className="flex flex-col xl:flex-row gap-5 items-start">
         {/* ONE SHEET: heading cells -> BOQ grid -> totals rows, in a single continuous card */}
         <div className="flex-1 min-w-0 w-full bg-white rounded-xl border border-slate-300 shadow-xs overflow-visible" data-testid="boq-sheet">
@@ -1270,7 +1270,7 @@ function NewDocumentForm() {
 
         {/* Section: Grand Total Input for Attached Document */}
         {creationMode === 'attachment' && (
-          <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-4">
+          <div className="bg-white p-4 sm:p-6 rounded-xl border border-slate-200 shadow-xs space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="font-bold text-sm text-slate-900 flex items-center gap-2">
                 <Coins className="w-4 h-4 text-emerald-600" />

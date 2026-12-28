@@ -413,23 +413,31 @@ export function Sidebar() {
 
   return (
     <>
-      {/* 1. Mobile Top Header Bar (Shown on Mobile & Tablets < 768px, Hidden on Desktop md+) */}
-      <header className="no-print md:hidden flex items-center justify-between px-4 py-3 bg-slate-900 border-b border-slate-800 text-white sticky top-0 z-40 select-none shadow-md">
-        <div className="flex items-center gap-2.5 min-w-0">
+      {/* 1. Mobile & Portrait Tablet Top Header Bar (< 1024px) */}
+      <header className="no-print lg:hidden flex items-center justify-between px-3.5 sm:px-5 py-2.5 bg-slate-900 border-b border-slate-800 text-white sticky top-0 z-40 select-none shadow-md">
+        <Link href="/" className="flex items-center gap-2.5 min-w-0">
           <div className="w-8 h-8 rounded-lg bg-white flex items-center justify-center p-0.5 overflow-hidden shrink-0 shadow-xs">
             <img src="/tw-icon.png" alt="Logo" className="w-full h-full object-contain" />
           </div>
           <div className="leading-tight truncate">
-            <div className="font-bold text-xs tracking-wide text-white truncate">TECHNICAL WATER</div>
-            <div className="text-[10px] text-blue-300 truncate">BOQ System</div>
+            <div className="font-bold text-xs sm:text-sm tracking-wide text-white truncate">TECHNICAL WATER</div>
+            <div className="text-[10px] text-blue-300 truncate">BOQ &amp; Quotation System</div>
           </div>
-        </div>
+        </Link>
 
         <div className="flex items-center gap-2 shrink-0">
           {user && (
-            <span className="text-[11px] text-slate-300 font-medium hidden sm:inline-block truncate max-w-[120px]">
-              {user.name.split(' ')[0]}
-            </span>
+            <button
+              type="button"
+              onClick={handleOpenProfileModal}
+              title="แก้ไขโปรไฟล์"
+              className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-200 text-[11px] font-medium transition max-w-[140px]"
+            >
+              <span className="w-5 h-5 rounded-full bg-blue-600 text-white text-[10px] font-bold flex items-center justify-center shrink-0">
+                {user.name ? user.name.charAt(0).toUpperCase() : 'U'}
+              </span>
+              <span className="truncate hidden sm:inline">{user.name.split(' ')[0]}</span>
+            </button>
           )}
           <button
             type="button"
@@ -442,9 +450,9 @@ export function Sidebar() {
         </div>
       </header>
 
-      {/* 2. Mobile Drawer & Backdrop Overlay */}
+      {/* 2. Mobile & Tablet Drawer & Backdrop Overlay */}
       {mobileOpen && (
-        <div className="no-print md:hidden fixed inset-0 z-50 flex">
+        <div className="no-print lg:hidden fixed inset-0 z-50 flex">
           {/* Backdrop */}
           <div
             className="fixed inset-0 bg-slate-950/70 backdrop-blur-xs transition-opacity animate-in fade-in duration-200"
@@ -458,10 +466,10 @@ export function Sidebar() {
         </div>
       )}
 
-      {/* 3. Desktop Sidebar (Always visible on Desktop md+, Hidden on Mobile) */}
+      {/* 3. Desktop Sidebar (Always visible on Desktop/Landscape iPad lg+, Hidden on Mobile/Portrait Tablet) */}
       <aside
-        className={`no-print hidden md:flex flex-col shrink-0 h-screen sticky top-0 border-r border-slate-800 select-none bg-slate-900 text-slate-200 transition-all duration-300 ease-in-out ${
-          isCollapsed ? 'md:w-[72px]' : 'md:w-64'
+        className={`no-print hidden lg:flex flex-col shrink-0 h-screen sticky top-0 border-r border-slate-800 select-none bg-slate-900 text-slate-200 transition-all duration-300 ease-in-out ${
+          isCollapsed ? 'lg:w-[72px]' : 'lg:w-64'
         }`}
       >
         {renderSidebarContent(false)}

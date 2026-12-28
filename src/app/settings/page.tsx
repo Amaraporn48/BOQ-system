@@ -98,7 +98,7 @@ export default function SettingsPage() {
         }
       />
 
-      <div className="p-6 max-w-5xl mx-auto w-full space-y-6">
+      <div className="p-3 sm:p-5 lg:p-6 max-w-5xl mx-auto w-full space-y-4 sm:space-y-6">
         {savedSuccess && (
           <div className="p-3.5 bg-emerald-50 border border-emerald-300 rounded-xl text-emerald-800 text-xs flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 text-emerald-600" />
@@ -108,7 +108,7 @@ export default function SettingsPage() {
 
         {/* Company profile card */}
         <form onSubmit={handleSubmit} className="space-y-6">
-          <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-4">
+          <div className="bg-white p-4 sm:p-6 rounded-xl border border-slate-200 shadow-xs space-y-4">
             <h3 className="font-bold text-sm text-slate-900 border-b border-slate-100 pb-2 flex items-center gap-2">
               <Building2 className="w-4 h-4 text-blue-600" />
               ข้อมูลหัวจดหมายบริษัท (ปรากฏบน PDF ใบเสนอราคาและ BOQ)
@@ -194,7 +194,7 @@ export default function SettingsPage() {
           </div>
 
           {/* Numbering & Defaults */}
-          <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-4">
+          <div className="bg-white p-4 sm:p-6 rounded-xl border border-slate-200 shadow-xs space-y-4">
             <h3 className="font-bold text-sm text-slate-900 border-b border-slate-100 pb-2 flex items-center gap-2">
               <Settings className="w-4 h-4 text-blue-600" />
               การตั้งค่าเลขที่เอกสารและค่าเริ่มต้นทางการค้า

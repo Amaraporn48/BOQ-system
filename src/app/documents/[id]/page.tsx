@@ -772,7 +772,7 @@ export default function DocumentDetailPage() {
         }
       />
 
-      <div className={`p-6 mx-auto w-full space-y-6 ${showRefPanel && activeTab === 'boq' ? 'max-w-[1500px]' : 'max-w-7xl'}`}>
+      <div className={`p-3 sm:p-5 lg:p-6 mx-auto w-full space-y-4 sm:space-y-6 ${showRefPanel && activeTab === 'boq' ? 'max-w-[1500px]' : 'max-w-7xl'}`}>
         {/* Returned for Revision Alert Banner */}
         {document.status === 'RETURNED' && (
           <div className="no-print bg-rose-50 border border-rose-200 rounded-xl p-4 shadow-xs flex flex-wrap items-start justify-between gap-3">
@@ -821,7 +821,7 @@ export default function DocumentDetailPage() {
             <select
               value={selectedRevisionId}
               onChange={(e) => setSelectedRevisionId(e.target.value)}
-              className="border-2 border-blue-600 rounded-lg px-3 py-1.5 text-xs font-bold bg-blue-50 text-blue-950 focus:outline-none"
+              className="border-2 border-blue-600 rounded-lg px-3 py-1.5 text-xs font-bold bg-blue-50 text-blue-950 focus:outline-none max-w-full truncate"
             >
               {document.revisions?.map((rev: any) => (
                 <option key={rev.id} value={rev.id}>
@@ -845,8 +845,8 @@ export default function DocumentDetailPage() {
           </div>
 
           {/* Clean Navigation Tabs */}
-          <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg text-xs font-semibold">
+          <div className="flex flex-wrap items-center gap-2 max-w-full">
+          <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg text-xs font-semibold overflow-x-auto scrollbar-hide whitespace-nowrap max-w-full">
             {activeRev?.attachmentUrl && (
               <button
                 onClick={() => setActiveTab('attachment')}
@@ -1117,8 +1117,11 @@ export default function DocumentDetailPage() {
               </div>
             )}
                 {/* The Quotation Paper Sheet + Optional Internal Reference Panel */}
-                <div className="flex flex-col xl:flex-row gap-6 items-start justify-center">
-                  <div className="flex-1 min-w-0 w-full">
+                <div className="flex flex-col xl:flex-row gap-4 sm:gap-6 items-start justify-center">
+                  <div className="flex-1 min-w-0 w-full overflow-x-auto pb-2">
+                    <div className="sm:hidden text-[11px] text-slate-500 text-center mb-2">
+                      เลื่อนซ้าย-ขวา หรือจีบนิ้วซูมเพื่อดูเอกสารขนาด A4
+                    </div>
                     <QuotationPaper
                       document={document}
                       activeRev={activeRev}

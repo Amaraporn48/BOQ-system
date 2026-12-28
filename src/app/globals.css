@@ -45,6 +45,19 @@ body {
   display: none;
 }
 
+/* Smooth mobile / iPad touch behavior & prevent accidental horizontal overflow */
+@media screen {
+  html, body {
+    max-width: 100vw;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .overflow-x-auto {
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
 /* Print specific rules for high quality PDF output */
 @media print {
   @page {

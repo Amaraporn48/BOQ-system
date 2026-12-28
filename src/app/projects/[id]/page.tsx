@@ -207,9 +207,9 @@ export default function ProjectDetailPage() {
         }
       />
 
-      <div className="p-6 max-w-7xl mx-auto w-full space-y-6">
+      <div className="p-3 sm:p-5 lg:p-6 max-w-7xl mx-auto w-full space-y-4 sm:space-y-6">
         {/* Project Hero Card */}
-        <div className="bg-white p-6 rounded-2xl border-2 border-slate-200/90 shadow-sm space-y-4">
+        <div className="bg-white p-4 sm:p-6 rounded-2xl border-2 border-slate-200/90 shadow-sm space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
             <div className="flex items-center gap-2">
               <span className="font-mono text-xs font-bold text-indigo-900 bg-indigo-50 border border-indigo-200 px-3 py-1 rounded-lg">
@@ -463,7 +463,7 @@ export default function ProjectDetailPage() {
             </div>
 
             <form onSubmit={handleSaveProject} className="space-y-4 text-xs">
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold text-slate-700 mb-1">
                     รหัสโครงการ
@@ -538,7 +538,7 @@ export default function ProjectDetailPage() {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold text-slate-700 mb-1">
                     ผู้ประสานงาน

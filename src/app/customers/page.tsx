@@ -213,7 +213,7 @@ export default function HospitalsAndCustomersPage() {
         }
       />
 
-      <div className="p-6 max-w-7xl mx-auto w-full">
+      <div className="p-3 sm:p-5 lg:p-6 max-w-7xl mx-auto w-full">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Card Left: + เพิ่มโรงพยาบาลใหม่ */}
           <div className="lg:col-span-5 bg-white rounded-xl border border-slate-200 shadow-xs p-5">
@@ -538,7 +538,7 @@ export default function HospitalsAndCustomersPage() {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
                     ผู้ติดต่อประสานงาน

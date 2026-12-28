@@ -451,9 +451,9 @@ function DocumentsPageContent() {
         }
       />
 
-      <div className="p-6 space-y-4">
+      <div className="p-3 sm:p-5 lg:p-6 space-y-4">
         {/* Workflow Tabs */}
-        <div className="flex flex-wrap items-center gap-2 border-b border-slate-200">
+        <div className="flex items-center gap-1 sm:gap-2 border-b border-slate-200 overflow-x-auto scrollbar-hide whitespace-nowrap">
           <button
             type="button"
             onClick={() => handleSelectWorkflowTab('all')}

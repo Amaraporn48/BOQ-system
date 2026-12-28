@@ -340,78 +340,78 @@ export default function DashboardPage() {
         }
       />
 
-      <div className="p-6 space-y-6">
+      <div className="p-3 sm:p-5 lg:p-6 space-y-4 sm:space-y-6">
         {/* Metric Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           <Link
             href="/documents"
-            className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs flex items-center justify-between hover:border-blue-400 hover:shadow-md transition group"
+            className="bg-white p-3.5 sm:p-5 rounded-xl border border-slate-200 shadow-xs flex items-center justify-between gap-2 hover:border-blue-400 hover:shadow-md transition group"
           >
-            <div>
-              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            <div className="min-w-0">
+              <p className="text-[11px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider truncate">
                 เอกสารทั้งหมด
               </p>
-              <p className="text-2xl font-bold text-slate-900 mt-1">{stats.total}</p>
-              <p className="text-[11px] text-blue-600 font-medium mt-0.5 group-hover:underline flex items-center gap-1">
-                Quotation &amp; BOQ ในระบบ &rarr;
+              <p className="text-xl sm:text-2xl font-bold text-slate-900 mt-1">{stats.total}</p>
+              <p className="text-[10px] sm:text-[11px] text-blue-600 font-medium mt-0.5 group-hover:underline truncate">
+                Quotation &amp; BOQ &rarr;
               </p>
             </div>
-            <div className="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-              <FileText className="w-6 h-6" />
+            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-blue-50 text-blue-600 hidden sm:flex items-center justify-center shrink-0">
+              <FileText className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
           </Link>
 
           <Link
             href="/documents?tab=draft"
-            className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs flex items-center justify-between hover:border-slate-400 hover:shadow-md transition group"
+            className="bg-white p-3.5 sm:p-5 rounded-xl border border-slate-200 shadow-xs flex items-center justify-between gap-2 hover:border-slate-400 hover:shadow-md transition group"
           >
-            <div>
-              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            <div className="min-w-0">
+              <p className="text-[11px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider truncate">
                 กำลังจัดทำ (Draft)
               </p>
-              <p className="text-2xl font-bold text-slate-700 mt-1">{stats.draft ?? 0}</p>
-              <p className="text-[11px] text-slate-600 font-medium mt-0.5 group-hover:underline flex items-center gap-1">
+              <p className="text-xl sm:text-2xl font-bold text-slate-700 mt-1">{stats.draft ?? 0}</p>
+              <p className="text-[10px] sm:text-[11px] text-slate-600 font-medium mt-0.5 group-hover:underline truncate">
                 ร่าง / ส่งกลับแก้ไข &rarr;
               </p>
             </div>
-            <div className="w-12 h-12 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
-              <FileEdit className="w-6 h-6" />
+            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-slate-100 text-slate-600 hidden sm:flex items-center justify-center shrink-0">
+              <FileEdit className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
           </Link>
 
           <Link
             href="/documents?tab=pending"
-            className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs flex items-center justify-between hover:border-amber-400 hover:shadow-md transition group"
+            className="bg-white p-3.5 sm:p-5 rounded-xl border border-slate-200 shadow-xs flex items-center justify-between gap-2 hover:border-amber-400 hover:shadow-md transition group"
           >
-            <div>
-              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            <div className="min-w-0">
+              <p className="text-[11px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider truncate">
                 รอการอนุมัติ (Pending)
               </p>
-              <p className="text-2xl font-bold text-amber-600 mt-1">{stats.pending ?? stats.inProgress}</p>
-              <p className="text-[11px] text-amber-600 font-medium mt-0.5 group-hover:underline flex items-center gap-1">
-                คลิกดูเอกสารรออนุมัติ &rarr;
+              <p className="text-xl sm:text-2xl font-bold text-amber-600 mt-1">{stats.pending ?? stats.inProgress}</p>
+              <p className="text-[10px] sm:text-[11px] text-amber-600 font-medium mt-0.5 group-hover:underline truncate">
+                ดูเอกสารรออนุมัติ &rarr;
               </p>
             </div>
-            <div className="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-              <Clock className="w-6 h-6" />
+            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-amber-50 text-amber-600 hidden sm:flex items-center justify-center shrink-0">
+              <Clock className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
           </Link>
 
           <Link
             href="/documents?tab=approved"
-            className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs flex items-center justify-between hover:border-emerald-400 hover:shadow-md transition group"
+            className="bg-white p-3.5 sm:p-5 rounded-xl border border-slate-200 shadow-xs flex items-center justify-between gap-2 hover:border-emerald-400 hover:shadow-md transition group"
           >
-            <div>
-              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            <div className="min-w-0">
+              <p className="text-[11px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider truncate">
                 อนุมัติแล้ว (Approved)
               </p>
-              <p className="text-2xl font-bold text-emerald-600 mt-1">{stats.completed}</p>
-              <p className="text-[11px] text-emerald-600 font-medium mt-0.5 group-hover:underline flex items-center gap-1">
-                ฝ่ายบัญชี / พร้อมส่งลูกค้า &rarr;
+              <p className="text-xl sm:text-2xl font-bold text-emerald-600 mt-1">{stats.completed}</p>
+              <p className="text-[10px] sm:text-[11px] text-emerald-600 font-medium mt-0.5 group-hover:underline truncate">
+                ฝ่ายบัญชี / พร้อมส่ง &rarr;
               </p>
             </div>
-            <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-              <CheckCircle className="w-6 h-6" />
+            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-emerald-50 text-emerald-600 hidden sm:flex items-center justify-center shrink-0">
+              <CheckCircle className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
           </Link>
         </div>

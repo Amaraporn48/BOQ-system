@@ -354,7 +354,9 @@ function DocumentPrintContent() {
 
       {/* Form View (Unified Multi-Page A4 Quotation Sheet) */}
       {printView === 'form' && (
-        <QuotationPaper document={document} activeRev={activeRev} company={company} />
+        <div className="w-full overflow-x-auto print:overflow-visible">
+          <QuotationPaper document={document} activeRev={activeRev} company={company} />
+        </div>
       )}
     </div>
   );
