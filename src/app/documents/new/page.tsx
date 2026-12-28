@@ -918,14 +918,14 @@ function NewDocumentForm() {
         title="สร้าง BOQ ใหม่ (New BOQ)"
         subtitle="กรอกข้อมูลโครงการ รายการงาน BOQ และเงื่อนไขทางการค้า"
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={() => {
                 if (isFormDirty && !confirm('คุณมีข้อมูลที่ยังไม่ได้บันทึก ต้องการออกจากหน้านี้ใช่หรือไม่?')) return;
                 router.push('/documents');
               }}
-              className="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold"
+              className="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold whitespace-nowrap"
             >
               ยกเลิก
             </button>
@@ -933,7 +933,7 @@ function NewDocumentForm() {
               type="button"
               onClick={() => handleSubmit(undefined, 'IN_PROGRESS')}
               disabled={saving}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold border border-slate-300 shadow-xs disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold border border-slate-300 shadow-xs disabled:opacity-50 whitespace-nowrap"
               title="บันทึกร่าง กำลังจัดทำ ราคายังไม่เสร็จ"
             >
               <span>💾</span>
@@ -943,7 +943,7 @@ function NewDocumentForm() {
               type="button"
               onClick={() => handleSubmit(undefined, 'PENDING_REVIEW')}
               disabled={saving}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-xs disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-xs disabled:opacity-50 whitespace-nowrap"
               title="ส่งรออนุมัติ (พร้อมตรวจ)"
             >
               <span>📨</span>
@@ -953,10 +953,10 @@ function NewDocumentForm() {
               type="button"
               onClick={() => handleSubmit(undefined, 'APPROVED')}
               disabled={saving}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs disabled:opacity-50 whitespace-nowrap"
               title="อนุมัติทันที"
             >
-              <Save className="w-4 h-4" />
+              <Save className="w-4 h-4 shrink-0" />
               {saving ? 'กำลังบันทึก...' : 'อนุมัติทันที'}
             </button>
           </div>
@@ -1128,7 +1128,10 @@ function NewDocumentForm() {
           </div>
 
           {creationMode === 'table' && sheetView === 'preview' && (
-            <div className="bg-slate-200/70 p-4 overflow-x-auto" data-testid="sheet-paper-preview">
+            <div className="bg-slate-200/70 p-2 sm:p-4 overflow-x-auto" data-testid="sheet-paper-preview">
+              <div className="sm:hidden text-[11px] text-slate-600 text-center mb-2 font-medium">
+                เลื่อนซ้าย-ขวา หรือจีบนิ้วซูมเพื่อดูเอกสารขนาด A4
+              </div>
               <QuotationPaper
                 document={previewDocument}
                 activeRev={previewRevision}

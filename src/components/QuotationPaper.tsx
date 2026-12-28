@@ -505,7 +505,7 @@ export default function QuotationPaper({
   };
 
   return (
-    <div className="w-full flex flex-col items-center gap-6 print:gap-0">
+    <div className="w-full flex flex-col items-start md:items-center gap-6 print:gap-0 print:items-center">
       {/* BOQ Quotation Pages (auto-paginated across 1 or more A4 sheets) */}
       {boqPages.map((pageSlice, pageIdx) => {
         const pageNumber = pageIdx + 1;
@@ -514,7 +514,7 @@ export default function QuotationPaper({
             key={`boq-page-${pageIdx}`}
             className={`print-sheet ${
               pageIdx > 0 ? 'print-break-page' : ''
-            } w-full max-w-[210mm] mx-auto bg-white p-[8mm] sm:p-[10mm] shadow-xl border border-slate-300 print:shadow-none print:border-none print:p-[8mm] print:max-w-none print:w-full flex flex-col justify-start leading-normal text-black box-border min-h-[285mm] sm:min-h-[295mm]`}
+            } w-[210mm] min-w-[210mm] shrink-0 md:mx-auto bg-white p-[8mm] sm:p-[10mm] shadow-xl border border-slate-300 print:shadow-none print:border-none print:p-[8mm] print:max-w-none print:w-full flex flex-col justify-start leading-normal text-black box-border min-h-[285mm] sm:min-h-[295mm]`}
           >
             <div className="flex-1 flex flex-col">
               {renderHeaderAndInfo(pageNumber)}
@@ -822,7 +822,7 @@ export default function QuotationPaper({
         return (
           <div
             key={`photo-page-${photoPage.id || photoPageIdx}`}
-            className="print-sheet print-break-page w-full max-w-[210mm] mx-auto bg-white p-[8mm] sm:p-[10mm] shadow-xl border border-slate-300 print:shadow-none print:border-none print:p-[8mm] print:max-w-none print:w-full flex flex-col justify-start leading-normal text-black box-border"
+            className="print-sheet print-break-page w-[210mm] min-w-[210mm] shrink-0 md:mx-auto bg-white p-[8mm] sm:p-[10mm] shadow-xl border border-slate-300 print:shadow-none print:border-none print:p-[8mm] print:max-w-none print:w-full flex flex-col justify-start leading-normal text-black box-border"
           >
             {renderHeaderAndInfo(pageNumber)}
 
