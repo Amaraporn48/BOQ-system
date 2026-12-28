@@ -969,8 +969,8 @@ function NewDocumentForm() {
         <div className="flex-1 min-w-0 w-full bg-white rounded-xl border border-slate-300 shadow-xs overflow-visible" data-testid="boq-sheet">
           {/* Sheet bar: view tabs on the left, document method + import on the right */}
           <div className="flex flex-wrap items-stretch justify-between gap-x-3 bg-[#f3f6f4] border-b border-slate-300 rounded-t-xl">
-            <div className="flex items-stretch">
-              <span className="inline-flex items-center gap-1.5 px-3 text-xs font-bold text-emerald-800 border-r border-slate-300">
+            <div className="flex items-stretch w-full sm:w-auto border-b sm:border-b-0 border-slate-200 overflow-x-auto">
+              <span className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 text-xs font-bold text-emerald-800 border-r border-slate-300 shrink-0 whitespace-nowrap">
                 <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
                 BOQ
               </span>
@@ -979,7 +979,7 @@ function NewDocumentForm() {
                   <button
                     type="button"
                     onClick={() => setSheetView('edit')}
-                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold border-b-2 transition ${
+                    className={`inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 text-xs font-bold border-b-2 transition whitespace-nowrap shrink-0 ${
                       sheetView === 'edit'
                         ? 'border-[#107c41] text-[#107c41] bg-white'
                         : 'border-transparent text-slate-500 hover:text-slate-800'
@@ -991,7 +991,7 @@ function NewDocumentForm() {
                   <button
                     type="button"
                     onClick={() => setSheetView('preview')}
-                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold border-b-2 transition ${
+                    className={`inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 text-xs font-bold border-b-2 transition whitespace-nowrap shrink-0 ${
                       sheetView === 'preview'
                         ? 'border-blue-600 text-blue-600 bg-white'
                         : 'border-transparent text-slate-500 hover:text-slate-800'
@@ -1304,12 +1304,12 @@ function NewDocumentForm() {
         )}
 
         {/* Extra document details that are not part of the sheet heading (both document methods) */}
-        <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-4">
+        <div className="bg-white p-4 sm:p-6 rounded-xl border border-slate-200 shadow-xs space-y-4">
           <h2 className="text-sm font-bold text-slate-900 border-b border-slate-100 pb-2 flex items-center gap-2">
             <Building className="w-4 h-4 text-blue-600" />
             ข้อมูลเพิ่มเติมของเอกสาร
           </h2>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
             <div>
               <label className="block text-[11px] font-semibold text-slate-600 mb-1">
                 เลขประจำตัวผู้เสียภาษีของลูกค้า
@@ -1365,7 +1365,7 @@ function NewDocumentForm() {
 
 
         {/* Section 3: Commercial Terms */}
-        <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-4">
+        <div className="bg-white p-4 sm:p-6 rounded-xl border border-slate-200 shadow-xs space-y-4">
           <h2 className="text-sm font-bold text-slate-900 border-b border-slate-100 pb-2">
             เงื่อนไขทางการค้าและหมายเหตุท้ายเอกสาร
           </h2>
@@ -1424,7 +1424,7 @@ function NewDocumentForm() {
         </div>
 
         {/* Signatures & Attached Photo */}
-        <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-6">
+        <div className="bg-white p-4 sm:p-6 rounded-xl border border-slate-200 shadow-xs space-y-6">
           <div>
             <h2 className="text-sm font-bold text-slate-900 border-b border-slate-100 pb-2 flex items-center gap-2">
               <Camera className="w-4 h-4 text-blue-600" />
@@ -1780,7 +1780,7 @@ function NewDocumentForm() {
         )}
 
         {/* Bottom Actions Card */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+        <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h4 className="font-bold text-sm text-slate-800 flex items-center gap-2">
@@ -1798,10 +1798,10 @@ function NewDocumentForm() {
             )}
           </div>
 
-          <div className="flex flex-wrap items-center justify-end gap-3 pt-3 border-t border-slate-100">
+          <div className="grid grid-cols-1 sm:flex sm:flex-wrap sm:items-center sm:justify-end gap-2.5 sm:gap-3 pt-3 border-t border-slate-100">
             <Link
               href="/documents"
-              className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold"
+              className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold text-center"
             >
               ยกเลิก
             </Link>
@@ -1810,7 +1810,7 @@ function NewDocumentForm() {
               type="button"
               onClick={() => handleSubmit(undefined, 'IN_PROGRESS')}
               disabled={saving}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs md:text-sm font-bold border border-slate-300 shadow-sm disabled:opacity-50 transition cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs md:text-sm font-bold border border-slate-300 shadow-sm disabled:opacity-50 transition cursor-pointer"
             >
               <span>💾</span>
               {saving ? 'กำลังบันทึก...' : 'บันทึกร่าง (กำลังจัดทำ / ราคายังไม่เสร็จ)'}
@@ -1820,7 +1820,7 @@ function NewDocumentForm() {
               type="button"
               onClick={() => handleSubmit(undefined, 'PENDING_REVIEW')}
               disabled={saving}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs md:text-sm font-bold shadow-md disabled:opacity-50 transition cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs md:text-sm font-bold shadow-md disabled:opacity-50 transition cursor-pointer"
             >
               <span>📨</span>
               {saving ? 'กำลังบันทึก...' : 'บันทึกส่งรออนุมัติ (ไปแท็บรอตรวจ)'}
@@ -1830,9 +1830,9 @@ function NewDocumentForm() {
               type="button"
               onClick={() => handleSubmit(undefined, 'APPROVED')}
               disabled={saving}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs md:text-sm font-bold shadow-md disabled:opacity-50 transition cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs md:text-sm font-bold shadow-md disabled:opacity-50 transition cursor-pointer"
             >
-              <Save className="w-4 h-4" />
+              <Save className="w-4 h-4 shrink-0" />
               {saving ? 'กำลังบันทึก...' : 'บันทึกและอนุมัติทันที'}
             </button>
           </div>

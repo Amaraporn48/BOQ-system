@@ -83,7 +83,122 @@ export function SheetTotalsBlock({
 
   return (
     <div className="border-t border-slate-300 text-xs" data-testid="sheet-totals-block">
-      <div className="grid grid-cols-[minmax(0,1fr)_minmax(170px,230px)_minmax(110px,150px)]">
+      {/* Mobile stacked summary (< sm) so labels, inputs, and amounts never crush on narrow phones */}
+      <div className="sm:hidden divide-y divide-slate-200 bg-white">
+        <div className="px-3 py-2 flex items-center justify-between gap-2">
+          <span className="text-slate-600">รวมค่าวัสดุและอุปกรณ์ (Material)</span>
+          <span className="font-mono text-slate-600 shrink-0">{money(totals.materialTotal)}</span>
+        </div>
+
+        <div className="px-3 py-2 flex items-center justify-between gap-2">
+          <span className="text-slate-600">รวมค่าแรงงาน (Labour)</span>
+          <span className="font-mono text-slate-600 shrink-0">{money(totals.laborTotal)}</span>
+        </div>
+
+        <div className="px-3 py-2 flex items-center justify-between gap-2 bg-slate-50/70">
+          <span className="font-bold text-slate-800">ค่าใช้จ่ายทั้งหมด</span>
+          <span className="font-mono font-bold text-slate-800 shrink-0">{money(totals.subtotal)}</span>
+        </div>
+
+        <div className="px-3 py-2 space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-slate-700 font-medium">ส่วนลด</span>
+            <span className="font-mono text-slate-600 shrink-0">
+              {totals.discountAmount > 0 ? `-${money(totals.discountAmount)}` : money(0)}
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <select
+              value={discountType}
+              onChange={(e) => onDiscountTypeChange(e.target.value as 'PERCENT' | 'AMOUNT')}
+              aria-label="ชนิดส่วนลด"
+              className={`${CELL_INPUT} py-1`}
+            >
+              <option value="PERCENT">%</option>
+              <option value="AMOUNT">บาท</option>
+            </select>
+            <input
+              type="number"
+              step="any"
+              min="0"
+              max={discountType === 'PERCENT' ? 100 : totals.subtotal > 0 ? totals.subtotal : undefined}
+              value={discountValue}
+              onChange={(e) => {
+                const v = Number(e.target.value) || 0;
+                onDiscountValueChange(v < 0 ? 0 : v);
+              }}
+              aria-label="ส่วนลด"
+              className={`${CELL_INPUT} flex-1 py-1 text-right font-mono`}
+            />
+          </div>
+        </div>
+
+        <div className="px-3 py-2 space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-slate-700 font-medium">ค่าดำเนินการและผลกำไร</span>
+            <span className="font-mono text-slate-600 shrink-0">{money(totals.overheadAmount)}</span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <select
+              value={overheadType}
+              onChange={(e) => onOverheadTypeChange(e.target.value as 'PERCENT' | 'AMOUNT')}
+              aria-label="ชนิดค่าดำเนินการและผลกำไร"
+              className={`${CELL_INPUT} py-1`}
+            >
+              <option value="PERCENT">%</option>
+              <option value="AMOUNT">บาท</option>
+            </select>
+            <input
+              type="number"
+              step="any"
+              min="0"
+              value={overheadRate}
+              onChange={(e) => {
+                const v = Number(e.target.value);
+                onOverheadRateChange(isNaN(v) || v < 0 ? 0 : v);
+              }}
+              aria-label="ค่าดำเนินการและผลกำไร"
+              placeholder={overheadType === 'PERCENT' ? 'เช่น 10' : 'เช่น 5000'}
+              className={`${CELL_INPUT} flex-1 py-1 text-right font-mono`}
+            />
+          </div>
+        </div>
+
+        <div className="px-3 py-2 flex items-center justify-between gap-2">
+          <span className="text-slate-700 font-medium">ราคารวมทั้งหมด</span>
+          <span className="font-mono text-slate-700 shrink-0">{money(totals.totalBeforeVat)}</span>
+        </div>
+
+        <div className="px-3 py-2 space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-slate-700 font-medium">ภาษีมูลค่าเพิ่ม</span>
+            <span className="font-mono text-slate-600 shrink-0">{money(totals.vatAmount)}</span>
+          </div>
+          <select
+            value={vatMode}
+            onChange={(e) => handleVatModeChange(e.target.value)}
+            aria-label="การคิดภาษีมูลค่าเพิ่ม"
+            className={`${CELL_INPUT} w-full py-1`}
+          >
+            <option value="EXCLUDED">7% (ราคายังไม่รวม VAT)</option>
+            <option value="INCLUDED">7% (ราคารวม VAT แล้ว)</option>
+            <option value="NONE">ไม่คิด VAT</option>
+          </select>
+        </div>
+
+        <div className="px-3 py-2.5 bg-[#f3f6f4] space-y-1">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-bold text-slate-900">รวมยอดเงินทั้งหมด</span>
+            <span className="font-mono font-extrabold text-blue-900 text-sm shrink-0">
+              {money(totals.grandTotal)}
+            </span>
+          </div>
+          <div className="text-[11px] text-slate-600 text-right">({totals.thaiBahtText})</div>
+        </div>
+      </div>
+
+      {/* Tablet & Desktop 3-column spreadsheet grid (sm and above) */}
+      <div className="hidden sm:grid sm:grid-cols-[minmax(0,1fr)_minmax(170px,230px)_minmax(110px,150px)]">
         <div className={LABEL}>รวมค่าวัสดุและอุปกรณ์ (Material)</div>
         <div className={CONTROL} />
         <div className={AMOUNT} data-total="materialTotal">

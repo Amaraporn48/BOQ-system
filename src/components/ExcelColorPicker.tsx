@@ -77,7 +77,7 @@ export function ExcelColorPicker({
       {open && (
         <div
           onMouseDown={(e) => e.preventDefault()}
-          className={`absolute right-0 z-50 w-60 bg-white rounded-xl border border-slate-300 shadow-2xl p-2.5 text-xs text-slate-700 ${
+          className={`absolute left-0 sm:left-auto sm:right-0 z-50 w-60 max-w-[calc(100vw-1.5rem)] bg-white rounded-xl border border-slate-300 shadow-2xl p-2.5 text-xs text-slate-700 ${
             openUpward ? 'bottom-full mb-1.5' : 'top-full mt-1.5'
           }`}
         >

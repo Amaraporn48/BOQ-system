@@ -878,56 +878,56 @@ export function ExcelBoqGrid({
       {/* Excel Ribbon / Quick Action Toolbar */}
       <div
         ref={topToolbarRef}
-        className="bg-[#f3f6f4] border-b border-slate-300 px-3 py-2 flex flex-wrap items-center justify-between gap-2"
+        className="bg-[#f3f6f4] border-b border-slate-300 px-2 sm:px-3 py-2 flex flex-wrap items-center justify-between gap-1.5 sm:gap-2"
       >
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1 sm:gap-1.5">
           <button
             type="button"
             onClick={() => insertRowAt(activeCell.row + 1, 'category')}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-[#107c41] hover:bg-[#0c6132] text-white text-xs font-semibold shadow-2xs transition"
+            className="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1.5 rounded bg-[#107c41] hover:bg-[#0c6132] text-white text-[11px] sm:text-xs font-semibold shadow-2xs transition whitespace-nowrap"
           >
-            <FolderPlus className="w-3.5 h-3.5" />
-            + หัวข้อหลัก (1, 2, 3...)
+            <FolderPlus className="w-3.5 h-3.5 shrink-0" />
+            <span>+ หัวข้อหลัก<span className="hidden sm:inline"> (1, 2, 3...)</span></span>
           </button>
 
           <button
             type="button"
             onClick={() => insertRowAt(activeCell.row + 1, 'subitem')}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-2xs transition"
+            className="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1.5 rounded bg-blue-600 hover:bg-blue-700 text-white text-[11px] sm:text-xs font-semibold shadow-2xs transition whitespace-nowrap"
           >
-            <ListOrdered className="w-3.5 h-3.5" />
-            + ข้อย่อย (1.1, 1.2...)
+            <ListOrdered className="w-3.5 h-3.5 shrink-0" />
+            <span>+ ข้อย่อย<span className="hidden sm:inline"> (1.1, 1.2...)</span></span>
           </button>
 
           <button
             type="button"
             onClick={() => insertRowAt(activeCell.row + 1, 'item')}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-white hover:bg-slate-100 text-slate-800 text-xs font-semibold border border-slate-300 shadow-2xs transition"
+            className="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1.5 rounded bg-white hover:bg-slate-100 text-slate-800 text-[11px] sm:text-xs font-semibold border border-slate-300 shadow-2xs transition whitespace-nowrap"
           >
-            <Plus className="w-3.5 h-3.5 text-[#107c41]" />
-            + รายการย่อย (-)
+            <Plus className="w-3.5 h-3.5 text-[#107c41] shrink-0" />
+            <span>+ รายการย่อย<span className="hidden sm:inline"> (-)</span></span>
           </button>
 
-          <div className="h-5 w-px bg-slate-300 mx-0.5" />
+          <div className="hidden sm:block h-5 w-px bg-slate-300 mx-0.5" />
 
           <button
             type="button"
             onClick={() => toggleRowType(activeCell.row)}
             title="สลับแถวที่เลือกเป็น หัวข้อหลัก (ตัวหนา+เลขลำดับ) หรือ รายการย่อย"
-            className="inline-flex items-center gap-1 px-2 py-1.5 rounded bg-white hover:bg-slate-100 text-slate-700 text-xs font-medium border border-slate-300 transition"
+            className="inline-flex items-center gap-1 px-2 py-1.5 rounded bg-white hover:bg-slate-100 text-slate-700 text-[11px] sm:text-xs font-medium border border-slate-300 transition whitespace-nowrap"
           >
-            <ListTree className="w-3.5 h-3.5 text-blue-600" />
-            สลับหัวข้อ/รายการย่อย
+            <ListTree className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+            <span>สลับหัวข้อ<span className="hidden sm:inline">/รายการย่อย</span></span>
           </button>
 
           <button
             type="button"
             onClick={() => duplicateRowAt(activeCell.row)}
             title="คัดลอกแถวที่เลือก"
-            className="inline-flex items-center gap-1 px-2 py-1.5 rounded bg-white hover:bg-slate-100 text-slate-700 text-xs font-medium border border-slate-300 transition"
+            className="inline-flex items-center gap-1 px-2 py-1.5 rounded bg-white hover:bg-slate-100 text-slate-700 text-[11px] sm:text-xs font-medium border border-slate-300 transition whitespace-nowrap"
           >
-            <Copy className="w-3.5 h-3.5 text-slate-500" />
-            คัดลอกแถว
+            <Copy className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+            <span className="hidden sm:inline">คัดลอกแถว</span>
           </button>
 
           <button
@@ -984,25 +984,27 @@ export function ExcelBoqGrid({
       )}
 
       {/* Excel Formula Bar (Name Box + fx Input) */}
-      <div className="bg-white border-b border-slate-300 px-2 py-1.5 flex flex-wrap items-center gap-2 text-xs">
-        <div className="min-w-14 px-2 py-1 bg-slate-100 border border-slate-300 rounded text-center font-mono font-bold text-slate-700 shrink-0">
-          {activeCellRefLabel}
+      <div className="bg-white border-b border-slate-300 px-2 py-1.5 flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs">
+        <div className="flex items-center gap-1.5 flex-1 min-w-0">
+          <div className="min-w-12 sm:min-w-14 px-1.5 sm:px-2 py-1 bg-slate-100 border border-slate-300 rounded text-center font-mono font-bold text-slate-700 shrink-0">
+            {activeCellRefLabel}
+          </div>
+          <div className="text-slate-400 font-serif italic font-bold px-0.5 sm:px-1 select-none shrink-0">fx</div>
+          <input
+            type="text"
+            readOnly={!activeColDef.editable}
+            value={getFormulaBarDisplay()}
+            onChange={(e) => {
+              if (!activeColDef.editable || !activeRowObj) return;
+              const k = (activeColDef.key === 'items' ? 'itemCode' : activeColDef.key) as keyof ExcelBoqRow;
+              updateRowField(activeCell.row, k, e.target.value);
+            }}
+            placeholder="เลือกช่องเพื่อแก้ไข..."
+            className={`flex-1 min-w-0 px-2 sm:px-2.5 py-1 border border-slate-200 rounded text-xs focus:outline-none focus:border-[#107c41] ${
+              !activeColDef.editable ? 'bg-slate-50 text-slate-500 font-mono' : 'bg-white text-slate-900'
+            }`}
+          />
         </div>
-        <div className="text-slate-400 font-serif italic font-bold px-1 select-none">fx</div>
-        <input
-          type="text"
-          readOnly={!activeColDef.editable}
-          value={getFormulaBarDisplay()}
-          onChange={(e) => {
-            if (!activeColDef.editable || !activeRowObj) return;
-            const k = (activeColDef.key === 'items' ? 'itemCode' : activeColDef.key) as keyof ExcelBoqRow;
-            updateRowField(activeCell.row, k, e.target.value);
-          }}
-          placeholder="เลือกช่องเพื่อแก้ไข หรือ Copy จาก Excel แล้วกด Ctrl+V / Cmd+V วางลงในตารางได้เลย"
-          className={`flex-1 min-w-[200px] px-2.5 py-1 border border-slate-200 rounded text-xs focus:outline-none focus:border-[#107c41] ${
-            !activeColDef.editable ? 'bg-slate-50 text-slate-500 font-mono' : 'bg-white text-slate-900'
-          }`}
-        />
         {selectionStats.isMulti && selectionStats.numericCount > 0 ? (
           <div className="inline-flex items-center gap-2 bg-[#edf7f0] border border-[#107c41]/35 text-[#0c6132] px-2.5 py-1 rounded-md font-medium shrink-0">
             <Calculator className="w-3.5 h-3.5 text-[#107c41]" />
@@ -1023,6 +1025,11 @@ export function ExcelBoqGrid({
             ลากคลุมช่องเพื่อดู Sum | วางจาก Excel (Ctrl/Cmd+V) ได้ตรงๆ
           </span>
         )}
+      </div>
+
+      {/* Mobile horizontal scroll hint */}
+      <div className="sm:hidden bg-slate-50 border-b border-slate-200 px-3 py-1 text-[11px] text-slate-500 flex items-center justify-between">
+        <span>← ปัดตารางซ้าย-ขวาเพื่อกรอกจำนวนและราคา →</span>
       </div>
 
       {/* Spreadsheet Grid */}
@@ -1565,40 +1572,40 @@ export function ExcelBoqGrid({
 
       {/* Floating Bottom Action Bar (appears automatically when scrolling down a long table) */}
       {showFloatingBar && (
-        <div className="no-print sticky bottom-4 z-30 pointer-events-none flex justify-center px-3 py-2.5">
-          <div className="pointer-events-auto inline-flex flex-wrap items-center justify-center gap-1.5 bg-white/95 backdrop-blur-md border border-slate-300 shadow-xl rounded-2xl px-3 py-2">
-            <span className="px-2 py-1 rounded-lg bg-slate-100 text-slate-600 font-mono text-[11px] font-bold border border-slate-200">
+        <div className="no-print sticky bottom-3 sm:bottom-4 z-30 pointer-events-none flex justify-center px-2 sm:px-3 py-2">
+          <div className="pointer-events-auto inline-flex flex-nowrap sm:flex-wrap items-center justify-start sm:justify-center gap-1.5 max-w-[calc(100vw-1rem)] overflow-x-auto bg-white/95 backdrop-blur-md border border-slate-300 shadow-xl rounded-2xl px-2.5 sm:px-3 py-1.5 sm:py-2">
+            <span className="px-2 py-1 rounded-lg bg-slate-100 text-slate-600 font-mono text-[11px] font-bold border border-slate-200 shrink-0">
               แถว {activeCell.row + 1}
             </span>
 
             <button
               type="button"
               onClick={() => insertRowAt(activeCell.row + 1, 'category')}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#107c41] hover:bg-[#0c6132] text-white text-xs font-semibold shadow-2xs transition"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#107c41] hover:bg-[#0c6132] text-white text-xs font-semibold shadow-2xs transition shrink-0 whitespace-nowrap"
               title="เพิ่มหัวข้อหลักต่อจากแถวที่เลือก"
             >
-              <FolderPlus className="w-3.5 h-3.5" />
+              <FolderPlus className="w-3.5 h-3.5 shrink-0" />
               <span>+ หัวข้อหลัก</span>
             </button>
 
             <button
               type="button"
               onClick={() => insertRowAt(activeCell.row + 1, 'subitem')}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-2xs transition"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-2xs transition shrink-0 whitespace-nowrap"
               title="เพิ่มข้อย่อย (1.1, 1.2...) ต่อจากแถวที่เลือก"
             >
-              <ListOrdered className="w-3.5 h-3.5" />
+              <ListOrdered className="w-3.5 h-3.5 shrink-0" />
               <span>+ ข้อย่อย</span>
             </button>
 
             <button
               type="button"
               onClick={() => insertRowAt(activeCell.row + 1, 'item')}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-800 text-xs font-semibold border border-slate-300 shadow-2xs transition"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-800 text-xs font-semibold border border-slate-300 shadow-2xs transition shrink-0 whitespace-nowrap"
               title="เพิ่มรายการย่อย (-) ต่อจากแถวที่เลือก"
             >
-              <Plus className="w-3.5 h-3.5 text-[#107c41]" />
-              <span>+ รายการย่อย (-)</span>
+              <Plus className="w-3.5 h-3.5 text-[#107c41] shrink-0" />
+              <span>+ รายการย่อย</span>
             </button>
 
             <div className="h-5 w-px bg-slate-200 mx-0.5 hidden sm:block" />
