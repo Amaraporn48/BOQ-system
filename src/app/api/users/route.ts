@@ -81,9 +81,9 @@ export async function POST(request: Request) {
     const rawUsername = username ? String(username).trim().replace(/^@/, '') : '';
     const cleanEmail = email && String(email).trim() ? String(email).trim() : null;
 
-    if (!password || !name || (!rawUsername && !cleanEmail)) {
+    if (!password || !name || !rawUsername) {
       return NextResponse.json(
-        { error: 'กรุณากรอกชื่อ-นามสกุล รหัสผ่าน และอีเมลหรือชื่อผู้ใช้งานอย่างน้อย 1 ช่อง' },
+        { error: 'กรุณากรอกชื่อ-นามสกุล ชื่อผู้ใช้งาน (Username) และรหัสผ่านให้ครบถ้วน' },
         { status: 400 }
       );
     }
@@ -98,29 +98,12 @@ export async function POST(request: Request) {
       }
     }
 
-    // Resolve username: use provided username, or auto-generate unique username from email prefix
-    let cleanUsername = rawUsername;
-    if (cleanUsername) {
-      const existingUsername = await prisma.user.findFirst({
-        where: { username: { equals: cleanUsername, mode: 'insensitive' } },
-      });
-      if (existingUsername) {
-        return NextResponse.json({ error: 'ชื่อผู้ใช้ (Username) นี้มีอยู่ในระบบแล้ว' }, { status: 400 });
-      }
-    } else if (cleanEmail) {
-      const emailLocal = cleanEmail.split('@')[0] || 'user';
-      const base = emailLocal.replace(/[^a-zA-Z0-9._-]/g, '').toLowerCase() || 'user';
-      let candidate = base;
-      let suffix = 2;
-      while (
-        await prisma.user.findFirst({
-          where: { username: { equals: candidate, mode: 'insensitive' } },
-          select: { id: true },
-        })
-      ) {
-        candidate = `${base}${suffix++}`;
-      }
-      cleanUsername = candidate;
+    const cleanUsername = rawUsername;
+    const existingUsername = await prisma.user.findFirst({
+      where: { username: { equals: cleanUsername, mode: 'insensitive' } },
+    });
+    if (existingUsername) {
+      return NextResponse.json({ error: 'ชื่อผู้ใช้ (Username) นี้มีอยู่ในระบบแล้ว' }, { status: 400 });
     }
 
     const cleanPassword = String(password).trim();
